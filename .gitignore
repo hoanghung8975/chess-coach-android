@@ -1,0 +1,17 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+**/build/
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.keystore
+*.jks
+app/src/main/jniLibs/arm64-v8a/libstockfish.so
+app/src/main/jniLibs/armeabi-v7a/libstockfish.so
+.stockfish-cache/
+*.db.tmp
+*.tar.gz
+*.zst

@@ -1,0 +1,332 @@
+[
+  {
+    "id": "legal_trap",
+    "nameVi": "Bẫy Légal (Légal Trap)",
+    "nameEn": "Légal Trap",
+    "eco": "C41",
+    "targetSide": "WHITE",
+    "difficulty": 1,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "d7d6", "f1c4", "c8g4", "b1c3", "h7h6"],
+    "trapMoves": [
+      {"uci": "f3e5", "san": "Nxe5", "noteVi": "Thí Hậu táo bạo để mở chiếu hết!", "noteEn": "Bold Queen sacrifice leading to checkmate!"},
+      {"uci": "g4d1", "san": "Bxd1", "noteVi": "Đen tham ăn Hậu.", "noteEn": "Black greedily grabs the Queen."},
+      {"uci": "c4f7", "san": "Bxf7+", "noteVi": "Chiếu phá vỡ vị trí Vua.", "noteEn": "Check driving the King out."},
+      {"uci": "e8e7", "san": "Ke7", "noteVi": "Nước duy nhất của Vua Đen.", "noteEn": "Black's only legal move."},
+      {"uci": "c3d5", "san": "Nd5#", "noteVi": "Chiếu hết đẹp mắt!", "noteEn": "Classic checkmate!"}
+    ],
+    "refutationMoves": [
+      {"uci": "f3e5", "san": "Nxe5", "noteVi": "Nếu Trắng thử thí Hậu.", "noteEn": "If White tries the sacrifice."},
+      {"uci": "d6e5", "san": "dxe5", "noteVi": "Hóa giải bằng cách ăn Mã, không tham Hậu!", "noteEn": "Refute by taking the Knight, declining the Queen!"}
+    ],
+    "summaryVi": "Thí Hậu kinh điển đánh vào f7 khi Đen ghim Mã bất cẩn.",
+    "summaryEn": "Classic Queen sacrifice targeting f7 after a careless Bishop pin."
+  },
+  {
+    "id": "scholars_mate",
+    "nameVi": "Bẫy Chiếu Hết 4 Nước",
+    "nameEn": "Scholar's Mate Trap",
+    "eco": "C20",
+    "targetSide": "WHITE",
+    "difficulty": 1,
+    "setupMovesUci": ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"],
+    "trapMoves": [
+      {"uci": "h5f7", "san": "Qxf7#", "noteVi": "Đen quên bảo vệ f7, bị chiếu hết ngay!", "noteEn": "Black forgets f7 and gets checkmated instantly!"}
+    ],
+    "refutationMoves": [
+      {"uci": "h5f3", "san": "Qf3", "noteVi": "Chơi g6 trước khi lên Nf6 sẽ đuổi được Hậu.", "noteEn": "Defensive retreat when Black plays correctly."}
+    ],
+    "summaryVi": "Cảnh báo bẫy cơ bản nhất cho người mới và cách phòng thủ bằng g6.",
+    "summaryEn": "The most famous beginner mate attacking f7 and how to defend against it."
+  },
+  {
+    "id": "fried_liver",
+    "nameVi": "Đòn Tấn Công Gan Chiên (Fried Liver)",
+    "nameEn": "Fried Liver Attack",
+    "eco": "C57",
+    "targetSide": "WHITE",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "f3g5", "d7d5", "e4d5", "f6d5"],
+    "trapMoves": [
+      {"uci": "g5f7", "san": "Nxf7", "noteVi": "Thí Mã kéo Vua Đen ra giữa bàn cờ!", "noteEn": "Sacrifices the Knight to drag Black's King out!"},
+      {"uci": "e8f7", "san": "Kxf7", "noteVi": "Đen ăn Mã.", "noteEn": "Black accepts."},
+      {"uci": "d1f3", "san": "Qf3+", "noteVi": "Chĩa đôi Vua và Mã d5.", "noteEn": "Forks the King and the d5 Knight."}
+    ],
+    "refutationMoves": [
+      {"uci": "g5f7", "san": "Nxf7", "noteVi": "Thí Mã tấn công f7.", "noteEn": "Knight sacrifice on f7."},
+      {"uci": "e8f7", "san": "Kxf7", "noteVi": "Vua buộc ăn Mã.", "noteEn": "Black King captures."},
+      {"uci": "d1f3", "san": "Qf3+", "noteVi": "Sau khi Trắng chiếu chĩa đôi.", "noteEn": "After White's fork check."},
+      {"uci": "f7e6", "san": "Ke6", "noteVi": "Đen phải giữ Mã d5 rất khó khăn.", "noteEn": "Forced King walk defending d5."}
+    ],
+    "summaryVi": "Sai lầm 5...Nxd5 mở toang cửa cho đòn thí Mã kinh điển ở f7.",
+    "summaryEn": "5...Nxd5 allows the devastating Knight sacrifice on f7."
+  },
+  {
+    "id": "blackburne_shilling",
+    "nameVi": "Bẫy Blackburne Shilling",
+    "nameEn": "Blackburne Shilling Gambit",
+    "eco": "C50",
+    "targetSide": "BLACK",
+    "difficulty": 1,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "c6d4", "f3e5"],
+    "trapMoves": [
+      {"uci": "d8g5", "san": "Qg5", "noteVi": "Phản công kép vào Mã e5 và tốt g2!", "noteEn": "Double attack on Ne5 and g2!"},
+      {"uci": "e5f7", "san": "Nxf7", "noteVi": "Trắng tưởng chĩa đôi Hậu Xe.", "noteEn": "White thinks it forks Queen and Rook."},
+      {"uci": "g5g2", "san": "Qxg2", "noteVi": "Đen ăn g2 đe dọa Xe và chiếu hết.", "noteEn": "Attacks the Rook and threatens mate."},
+      {"uci": "h1f1", "san": "Rf1", "noteVi": "Trắng cứu Xe.", "noteEn": "White saves the Rook."},
+      {"uci": "g2e4", "san": "Qe4+", "noteVi": "Chiếu bắt buộc.", "noteEn": "Check winning material."},
+      {"uci": "c4e2", "san": "Be2", "noteVi": "Trắng che chiếu.", "noteEn": "White blocks."},
+      {"uci": "d4f3", "san": "Nf3#", "noteVi": "Chiếu hết thắt cổ!", "noteEn": "Smothered checkmate!"}
+    ],
+    "refutationMoves": [
+      {"uci": "d8g5", "san": "Qg5", "noteVi": "Sau nước ...Qg5 của Đen.", "noteEn": "After Black's ...Qg5."},
+      {"uci": "c4f7", "san": "Bxf7+", "noteVi": "Trắng tỉnh táo chiếu lấy lợi thế trước.", "noteEn": "White calmly refutes with Bxf7+."}
+    ],
+    "summaryVi": "Cái bẫy 3...Nd4 giăng sẵn cho người tham ăn tốt e5.",
+    "summaryEn": "Sneaky 3...Nd4 gambit punishing greedy capture of the e5 pawn."
+  },
+  {
+    "id": "stafford_trap",
+    "nameVi": "Bẫy Gambit Stafford",
+    "nameEn": "Stafford Gambit Trap",
+    "eco": "C42",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "g8f6", "f3e5", "b8c6", "e5c6", "d7c6", "d2d3", "f8c5", "c1g5"],
+    "trapMoves": [
+      {"uci": "f6e4", "san": "Nxe4", "noteVi": "Thí Hậu bất ngờ ngay trên đường chéo!", "noteEn": "Shocking Queen sacrifice!"},
+      {"uci": "g5d8", "san": "Bxd8", "noteVi": "Trắng sập bẫy ăn Hậu.", "noteEn": "White falls for the Queen."},
+      {"uci": "c5f2", "san": "Bxf2+", "noteVi": "Chiếu Tượng buộc Vua tiến lên.", "noteEn": "Forces White's King up."},
+      {"uci": "e1e2", "san": "Ke2", "noteVi": "Nước duy nhất.", "noteEn": "Only legal move."},
+      {"uci": "c8g4", "san": "Bg4#", "noteVi": "Chiếu hết tuyệt đẹp!", "noteEn": "Crushing Bishop checkmate!"}
+    ],
+    "refutationMoves": [
+      {"uci": "f6e4", "san": "Nxe4", "noteVi": "Nếu Đen thí Hậu.", "noteEn": "If Black sacrifices."},
+      {"uci": "d3e4", "san": "dxe4", "noteVi": "Ăn Mã trước để hóa giải đe dọa chiếu hết.", "noteEn": "Capture the Knight safely instead of the Queen."}
+    ],
+    "summaryVi": "Đòn thí Hậu nổi tiếng trong Gambit Stafford trừng phạt 6.Bg5.",
+    "summaryEn": "Famous Stafford Gambit Queen sacrifice punishing 6.Bg5."
+  },
+  {
+    "id": "englund_trap",
+    "nameVi": "Bẫy Gambit Englund",
+    "nameEn": "Englund Gambit Trap",
+    "eco": "A40",
+    "targetSide": "BLACK",
+    "difficulty": 1,
+    "setupMovesUci": ["d2d4", "e7e5", "d4e5", "b8c6", "g1f3", "d8e7", "c1f4", "e7b4", "f4d2", "b4b2", "d2c3"],
+    "trapMoves": [
+      {"uci": "f8b4", "san": "Bb4", "noteVi": "Ghim Tượng c3 vào Vua Trắng!", "noteEn": "Pins the c3 Bishop to the King!"},
+      {"uci": "d1d2", "san": "Qd2", "noteVi": "Trắng cố che ghim.", "noteEn": "White tries to defend."},
+      {"uci": "b4c3", "san": "Bxc3", "noteVi": "Đen thắng quân (hoặc chiếu hết nếu Qxc3 Qc1#).", "noteEn": "Wins material outright."}
+    ],
+    "refutationMoves": [
+      {"uci": "f8b4", "san": "Bb4", "noteVi": "Sau nước ghim của Đen.", "noteEn": "After Black's pin."},
+      {"uci": "c3b4", "san": "Bxb4", "noteVi": "Nếu Trắng ăn Tượng trước thì đỡ bị thua ngay.", "noteEn": "Less punishing than Qd2 if played earlier."}
+    ],
+    "summaryVi": "Đòn ghim ...Bb4 nguy hiểm nếu Trắng vội chơi 6.Bc3.",
+    "summaryEn": "Dangerous ...Bb4 pin punishing White's rushed defense."
+  },
+  {
+    "id": "noahs_ark",
+    "nameVi": "Bẫy Con Tàu Noah (Noah's Ark)",
+    "nameEn": "Noah's Ark Trap",
+    "eco": "C71",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5a4", "d7d6", "d2d4", "b7b5", "a4b3", "c6d4", "f3d4", "e5d4", "d1d4"],
+    "trapMoves": [
+      {"uci": "c7c5", "san": "c5", "noteVi": "Đuổi Hậu và chuẩn bị nhốt Tượng b3!", "noteEn": "Kicks the Queen preparing to trap Bb3!"},
+      {"uci": "d4d5", "san": "Qd5", "noteVi": "Trắng tưởng chĩa đôi a8 và f7.", "noteEn": "White threatens both a8 and f7."},
+      {"uci": "c8e6", "san": "Be6", "noteVi": "Chặn đường và giữ f7.", "noteEn": "Blocks and defends."},
+      {"uci": "d5c6", "san": "Qc6+", "noteVi": "Trắng chiếu.", "noteEn": "Checks."},
+      {"uci": "e6d7", "san": "Bd7", "noteVi": "Bảo vệ chắc.", "noteEn": "Defends."},
+      {"uci": "c6d5", "san": "Qd5", "noteVi": "Quay lại.", "noteEn": "Returns."},
+      {"uci": "c5c4", "san": "c4", "noteVi": "Nhốt chết Tượng Trắng b3!", "noteEn": "Traps White's light-squared Bishop!"}
+    ],
+    "refutationMoves": [
+      {"uci": "c7c5", "san": "c5", "noteVi": "Khi Đen đẩy c5.", "noteEn": "When Black pushes c5."},
+      {"uci": "d4e3", "san": "Qe3", "noteVi": "Rút Hậu an toàn vẫn hơn?", "noteEn": "Even better was avoiding Qxd4 on move 8."}
+    ],
+    "summaryVi": "Cái bẫy nhốt Tượng nổi tiếng nhất trong Khai cuộc Tây Ban Nha.",
+    "summaryEn": "The classic Ruy Lopez trap locking in White's light-squared Bishop."
+  },
+  {
+    "id": "fishing_pole",
+    "nameVi": "Bẫy Cần Câu (Fishing Pole)",
+    "nameEn": "Fishing Pole Trap",
+    "eco": "C65",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "e1g1", "f6g4", "h2h3"],
+    "trapMoves": [
+      {"uci": "h7h5", "san": "h5", "noteVi": "Thí Mã để mở cột h chiếu hết!", "noteEn": "Leaves the Knight hanging to open the h-file!"},
+      {"uci": "h3g4", "san": "hxg4", "noteVi": "Trắng cắn câu.", "noteEn": "White takes the bait."},
+      {"uci": "h5g4", "san": "hxg4", "noteVi": "Mở toang cột h tấn công Vua.", "noteEn": "Opens the h-file brutally against White's King."}
+    ],
+    "refutationMoves": [
+      {"uci": "h7h5", "san": "h5", "noteVi": "Khi Đen đẩy h5.", "noteEn": "When Black offers the Knight."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Phản công trung tâm, không ăn Mã!", "noteEn": "Ignore the bait and strike in the center!"}
+    ],
+    "summaryVi": "Cái bẫy nguy hiểm cho những ai vội vã nhập thành và đuổi Mã.",
+    "summaryEn": "Deadly blitz trap luring White into opening the h-file."
+  },
+  {
+    "id": "elephant_trap",
+    "nameVi": "Bẫy Con Voi (Elephant Trap)",
+    "nameEn": "Elephant Trap",
+    "eco": "D51",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "b8d7", "c4d5", "e6d5", "c3d5"],
+    "trapMoves": [
+      {"uci": "f6d5", "san": "Nxd5", "noteVi": "Đen thí Hậu để thắng quân!", "noteEn": "Drops the Queen to win a piece!"},
+      {"uci": "g5d8", "san": "Bxd8", "noteVi": "Trắng ăn Hậu.", "noteEn": "White captures the Queen."},
+      {"uci": "f8b4", "san": "Bb4+", "noteVi": "Chiếu bắt buộc Vua không chạy được.", "noteEn": "Devastating check."},
+      {"uci": "d1d2", "san": "Qd2", "noteVi": "Nước duy nhất của Trắng.", "noteEn": "Only legal reply."},
+      {"uci": "b4d2", "san": "Bxd2+", "noteVi": "Lấy lại Hậu.", "noteEn": "Recaptures the Queen."},
+      {"uci": "e1d2", "san": "Kxd2", "noteVi": "Trắng ăn lại Tượng.", "noteEn": "White recaptures."},
+      {"uci": "e8d8", "san": "Kxd8", "noteVi": "Đen hơn trọn 1 quân nhẹ!", "noteEn": "Black comes out a full piece up!"}
+    ],
+    "refutationMoves": [
+      {"uci": "f6d5", "san": "Nxd5", "noteVi": "Sau ...Nxd5.", "noteEn": "After ...Nxd5."},
+      {"uci": "d1d2", "san": "Qd2", "noteVi": "Không có đường né nếu đã lỡ ăn d5.", "noteEn": "Already down a piece unless avoiding Nxd5."}
+    ],
+    "summaryVi": "Tưởng ghim Mã f6 bắt tốt d5, ai ngờ dính đòn ...Bb4+ kinh điển.",
+    "summaryEn": "Classic Queen's Gambit Declined tactic punishing greedy Nxd5."
+  },
+  {
+    "id": "lasker_trap",
+    "nameVi": "Bẫy Lasker (Albin Countergambit)",
+    "nameEn": "Lasker Trap",
+    "eco": "D08",
+    "targetSide": "BLACK",
+    "difficulty": 3,
+    "setupMovesUci": ["d2d4", "d7d5", "c2c4", "e7e5", "d4e5", "d5d4", "e2e3", "f8b4", "c1d2", "d4e3", "d2b4"],
+    "trapMoves": [
+      {"uci": "e3f2", "san": "exf2+", "noteVi": "Phong Mã chiếu hết/bắt Hậu!", "noteEn": "Sets up a famous knight underpromotion!"},
+      {"uci": "e1e2", "san": "Ke2", "noteVi": "Trắng tránh mất Hậu trên cột d.", "noteEn": "Avoids losing the Queen immediately."},
+      {"uci": "f2g1n", "san": "fxg1=N+", "noteVi": "Phong cấp Mã chiếu rất hiếm gặp!", "noteEn": "Legendary Knight underpromotion with check!"}
+    ],
+    "refutationMoves": [
+      {"uci": "e3f2", "san": "exf2+", "noteVi": "Sau exf2+.", "noteEn": "After exf2+."},
+      {"uci": "e1f2", "san": "Kxf2", "noteVi": "Thua Hậu d1 ngay!", "noteEn": "Loses the Queen on d1."}
+    ],
+    "summaryVi": "Nổi tiếng với đòn phong cấp Mã (fxg1=N+) siêu đẹp.",
+    "summaryEn": "Famous for one of chess history's rarest underpromotions (fxg1=N+)."
+  },
+  {
+    "id": "siberian_trap",
+    "nameVi": "Bẫy Siberia (Smith-Morra)",
+    "nameEn": "Siberian Trap",
+    "eco": "B21",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "c7c5", "d2d4", "c5d4", "c2c3", "d4c3", "b1c3", "b8c6", "g1f3", "e7e6", "f1c4", "d8c7", "e1g1", "g8f6", "d1e2", "f6g4", "h2h3"],
+    "trapMoves": [
+      {"uci": "c6d4", "san": "Nd4", "noteVi": "Đe dọa cả Hậu e2 và chiếu hết h2!", "noteEn": "Threatens both the Queen and mate on h2!"},
+      {"uci": "f3d4", "san": "Nxd4", "noteVi": "Trắng sập bẫy.", "noteEn": "White walks into mate."},
+      {"uci": "c7h2", "san": "Qh2#", "noteVi": "Chiếu hết ngay trên ô h2!", "noteEn": "Instant mate on h2!"}
+    ],
+    "refutationMoves": [
+      {"uci": "c6d4", "san": "Nd4", "noteVi": "Sau ...Nd4.", "noteEn": "After ...Nd4."},
+      {"uci": "h3g4", "san": "hxg4", "noteVi": "Vẫn mất Hậu e2 nhưng tránh chiếu hết.", "noteEn": "Saves mate at the cost of the Queen."}
+    ],
+    "summaryVi": "Nỗi ác mộng của người chơi Smith-Morra Gambit khi lơ là h2.",
+    "summaryEn": "The deadliest counter-trap against the Smith-Morra Gambit."
+  },
+  {
+    "id": "budapest_smothered",
+    "nameVi": "Chiếu Hết Thắt Cổ Budapest",
+    "nameEn": "Budapest Smothered Mate",
+    "eco": "A52",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["d2d4", "g8f6", "c2c4", "e7e5", "d4e5", "f6g4", "c1f4", "b8c6", "g1f3", "f8b4", "b1d2", "d8e7", "a2a3", "g4e5", "a3b4"],
+    "trapMoves": [
+      {"uci": "e5d3", "san": "Nd3#", "noteVi": "Mã chiếu hết thắt cổ vì tốt e2 đang bị Hậu ghim!", "noteEn": "Smothered mate because the e2 pawn is pinned by the Queen!"}
+    ],
+    "refutationMoves": [
+      {"uci": "e5g4", "san": "Ng4", "noteVi": "Nước khác sẽ bỏ lỡ chiếu hết 1 nước.", "noteEn": "Missing the pinned e2 pawn mate."}
+    ],
+    "summaryVi": "Tận dụng đòn ghim Hậu e7 để thực hiện chiếu hết thắt cổ Nd3#.",
+    "summaryEn": "Exploits the pin on the e2 pawn for a stunning Nd3# mate."
+  },
+  {
+    "id": "halosar_trap",
+    "nameVi": "Bẫy Halosar (Blackmar-Diemer)",
+    "nameEn": "Halosar Trap",
+    "eco": "D00",
+    "targetSide": "WHITE",
+    "difficulty": 3,
+    "setupMovesUci": ["d2d4", "d7d5", "e2e4", "d5e4", "b1c3", "g8f6", "f2f3", "e4f3", "d1f3", "d8d4", "c1e3", "d4b4", "e1c1", "c8g4"],
+    "trapMoves": [
+      {"uci": "c3b5", "san": "Nb5", "noteVi": "Thí Hậu đe dọa chiếu hết Nxc7#!", "noteEn": "Ignores the Queen pin, threatening Nxc7#!"},
+      {"uci": "g4f3", "san": "Bxf3", "noteVi": "Đen ăn Hậu.", "noteEn": "Black takes the Queen."},
+      {"uci": "b5c7", "san": "Nxc7#", "noteVi": "Chiếu hết bất ngờ!", "noteEn": "Stunning checkmate!"}
+    ],
+    "refutationMoves": [
+      {"uci": "c3b5", "san": "Nb5", "noteVi": "Sau Nb5.", "noteEn": "After Nb5."},
+      {"uci": "b8a6", "san": "Na6", "noteVi": "Bảo vệ c7 ngay để sống sót.", "noteEn": "Guards c7 immediately to refute the mate."}
+    ],
+    "summaryVi": "Đòn thí Hậu ngoạn mục đe dọa Nxc7# trong Gambit Blackmar-Diemer.",
+    "summaryEn": "Flashy Queen sacrifice threatening Nxc7# in the Blackmar-Diemer."
+  },
+  {
+    "id": "mortimer_trap",
+    "nameVi": "Bẫy Mortimer (Ruy Lopez)",
+    "nameEn": "Mortimer Trap",
+    "eco": "C65",
+    "targetSide": "BLACK",
+    "difficulty": 2,
+    "setupMovesUci": ["e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "g8f6", "d2d3", "c6e7", "f3e5"],
+    "trapMoves": [
+      {"uci": "c7c6", "san": "c6", "noteVi": "Đuổi Tượng, nhử Trắng mất cảnh giác.", "noteEn": "Kicks the Bishop."},
+      {"uci": "b5a4", "san": "Ba4", "noteVi": "Lùi Tượng bình thường.", "noteEn": "Normal retreat."},
+      {"uci": "d8a5", "san": "Qa5+", "noteVi": "Chiếu chĩa đôi Vua, Tượng a4 và Mã e5!", "noteEn": "Checks, winning either the Bishop or the Knight!"}
+    ],
+    "refutationMoves": [
+      {"uci": "c7c6", "san": "c6", "noteVi": "Sau ...c6.", "noteEn": "After ...c6."},
+      {"uci": "e5c4", "san": "Nc4", "noteVi": "Rút Mã đe dọa Nd6#!", "noteEn": "Retreating Nc4 threatens Nd6#!"}
+    ],
+    "summaryVi": "Đòn chĩa Hậu ...Qa5+ kinh điển nếu Trắng vội ăn tốt e5.",
+    "summaryEn": "Punishes greedy 5.Nxe5 with a deadly ...Qa5+ fork."
+  },
+  {
+    "id": "rubinstein_trap",
+    "nameVi": "Bẫy Rubinstein (QGD)",
+    "nameEn": "Rubinstein Trap",
+    "eco": "D60",
+    "targetSide": "WHITE",
+    "difficulty": 2,
+    "setupMovesUci": ["d2d4", "d7d5", "c2c4", "e7e6", "b1c3", "g8f6", "c1g5", "b8d7", "e2e3", "f8e7", "g1f3", "e8g8", "a1c1", "c7c6", "f1d3", "d5c4", "d3c4", "f6d5", "g5e7", "d8e7", "e1g1", "d5c3", "c1c3", "e6e5"],
+    "trapMoves": [
+      {"uci": "c4b3", "san": "Bb3", "noteVi": "Giữ Tượng trên đường chéo mạnh.", "noteEn": "Keeps the Bishop active on the diagonal."},
+      {"uci": "e5e4", "san": "e4", "noteVi": "Đen tấn công Mã.", "noteEn": "Attacks the Knight."}
+    ],
+    "refutationMoves": [
+      {"uci": "d4e5", "san": "dxe5", "noteVi": "Mở trung tâm an toàn.", "noteEn": "Solid central exchange."}
+    ],
+    "summaryVi": "Chiến thuật kinh điển trong Gambit Hậu Từ Chối về kiểm soát trung tâm e4-e5.",
+    "summaryEn": "Classical Queen's Gambit Declined positional clash around e4-e5."
+  },
+  {
+    "id": "tennison_icbm",
+    "nameVi": "Bẫy Gambit Tennison",
+    "nameEn": "Tennison Gambit Trap",
+    "eco": "A06",
+    "targetSide": "WHITE",
+    "difficulty": 1,
+    "setupMovesUci": ["g1f3", "d7d5", "e2e4", "d5e4", "f3g5", "g8f6", "d2d3", "e4d3", "f1d3", "h7h6"],
+    "trapMoves": [
+      {"uci": "g5f7", "san": "Nxf7", "noteVi": "Thí Mã để ghim Hậu d8!", "noteEn": "Forks Queen and Rook!"},
+      {"uci": "e8f7", "san": "Kxf7", "noteVi": "Vua buộc ăn Mã.", "noteEn": "King captures."},
+      {"uci": "d3g6", "san": "Bg6+", "noteVi": "Chiếu mở bắt trọn Hậu Đen trên cột d!", "noteEn": "Discovered attack winning the Queen!"}
+    ],
+    "refutationMoves": [
+      {"uci": "g5f7", "san": "Nxf7", "noteVi": "Sau Nxf7.", "noteEn": "After Nxf7."},
+      {"uci": "d8d5", "san": "Qd5", "noteVi": "Chạy Hậu ngay đỡ mất Hậu.", "noteEn": "Steps off the d-file immediately."}
+    ],
+    "summaryVi": "Đòn thí Mã + chiếu mở Bg6+ bắt Hậu nổi tiếng trên mạng.",
+    "summaryEn": "Famous discovered-attack trap winning the Queen after Bg6+."
+  }
+]

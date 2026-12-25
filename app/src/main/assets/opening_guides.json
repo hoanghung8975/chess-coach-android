@@ -1,0 +1,499 @@
+[
+  {
+    "id": "italian_game",
+    "eco": "C50",
+    "nameVi": "Khai cuộc Ý (Italian Game)",
+    "nameEn": "Italian Game",
+    "summaryVi": "Phát triển nhanh quân nhẹ, kiểm soát trung tâm và nhắm trực tiếp vào điểm yếu f7 của Đen.",
+    "summaryEn": "Rapid minor piece development targeting the center and Black's vulnerable f7 square.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Chiếm trung tâm và mở đường cho Hậu, Tượng.", "noteEn": "Claims the center and opens lines for Queen and Bishop."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Đen phản công ngay vào trung tâm.", "noteEn": "Black immediately contests the center."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Phát triển Mã, tấn công tốt e5.", "noteEn": "Develops the Knight attacking the e5 pawn."},
+      {"uci": "b8c6", "san": "Nc6", "noteVi": "Bảo vệ tốt e5 một cách tự nhiên.", "noteEn": "Naturally defends the e5 pawn."},
+      {"uci": "f1c4", "san": "Bc4", "noteVi": "Đặt Tượng vào đường chéo tấn công f7.", "noteEn": "Places the Bishop on the active diagonal aiming at f7."},
+      {"uci": "f8c5", "san": "Bc5", "noteVi": "Biến Giuoco Piano cân bằng, phát triển Tượng.", "noteEn": "The Giuoco Piano, developing harmoniously."},
+      {"uci": "c2c3", "san": "c3", "noteVi": "Chuẩn bị đẩy d4 chiếm trọn trung tâm.", "noteEn": "Prepares d4 to build a strong pawn center."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phát triển Mã phản công tốt e4.", "noteEn": "Develops the Knight counter-attacking e4."},
+      {"uci": "d2d3", "san": "d3", "noteVi": "Giữ trung tâm vững chắc kiểu Giuoco Pianissimo.", "noteEn": "Solidifies the center in Giuoco Pianissimo style."},
+      {"uci": "d7d6", "san": "d6", "noteVi": "Mở đường cho Tượng c8 và bảo vệ e5.", "noteEn": "Opens the light-squared Bishop and reinforces e5."}
+    ],
+    "alternatives": [
+      {
+        "id": "two_knights",
+        "nameVi": "Phòng thủ Hai Mã",
+        "nameEn": "Two Knights Defense",
+        "branchFromPly": 5,
+        "moves": [
+          {"uci": "g8f6", "san": "Nf6", "noteVi": "Phản công e4 ngay thay vì lên Tượng c5.", "noteEn": "Counter-attacks e4 immediately instead of Bc5."},
+          {"uci": "d2d3", "san": "d3", "noteVi": "Bảo vệ chắc chắn tốt e4.", "noteEn": "Solidly protects the e4 pawn."},
+          {"uci": "f8c5", "san": "Bc5", "noteVi": "Phát triển Tượng chuẩn bị nhập thành.", "noteEn": "Develops preparing to castle."}
+        ]
+      },
+      {
+        "id": "evans_gambit",
+        "nameVi": "Gambit Evans",
+        "nameEn": "Evans Gambit",
+        "branchFromPly": 6,
+        "moves": [
+          {"uci": "b2b4", "san": "b4", "noteVi": "Thí tốt để đánh lạc hướng Tượng và bùng nổ trung tâm.", "noteEn": "Sacrifices a pawn to gain tempo on the Bishop and dominate the center."},
+          {"uci": "c5b4", "san": "Bxb4", "noteVi": "Đen chấp nhận thí tốt.", "noteEn": "Black accepts the gambit pawn."},
+          {"uci": "c2c3", "san": "c3", "noteVi": "Đuổi Tượng và chuẩn bị d4 rất nhanh.", "noteEn": "Gains tempo preparing a crushing d4."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ruy_lopez",
+    "eco": "C60",
+    "nameVi": "Khai cuộc Tây Ban Nha (Ruy Lopez)",
+    "nameEn": "Ruy Lopez (Spanish Opening)",
+    "summaryVi": "Một trong những khai cuộc cổ điển sâu sắc nhất, gây áp lực gián tiếp lên trung tâm e5.",
+    "summaryEn": "One of the deepest classical openings, applying lasting pressure against Black's center.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Mở đầu bằng tốt Vua.", "noteEn": "Opens with the king's pawn."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Trả lời đối xứng.", "noteEn": "Symmetrical response."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Tạo áp lực lên e5.", "noteEn": "Attacks the e5 pawn."},
+      {"uci": "b8c6", "san": "Nc6", "noteVi": "Bảo vệ e5.", "noteEn": "Defends e5."},
+      {"uci": "f1b5", "san": "Bb5", "noteVi": "Gây áp lực lên Mã đang bảo vệ tốt e5.", "noteEn": "Pressures the Knight defending e5."},
+      {"uci": "a7a6", "san": "a6", "noteVi": "Phòng thủ Morphy, hỏi ý định Tượng Trắng.", "noteEn": "The Morphy Defense, questioning the Bishop."},
+      {"uci": "b5a4", "san": "Ba4", "noteVi": "Giữ lại Tượng trắng mạnh trên bàn cờ.", "noteEn": "Preserves the strong light-squared Bishop."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Tấn công ngược lại tốt e4.", "noteEn": "Counter-attacks e4."},
+      {"uci": "e1g1", "san": "O-O", "noteVi": "Nhập thành nhanh, bảo vệ Vua.", "noteEn": "Castles quickly for king safety."},
+      {"uci": "f8e7", "san": "Be7", "noteVi": "Chuẩn bị nhập thành và giữ thế vững.", "noteEn": "Prepares castling in the Closed Ruy Lopez."}
+    ],
+    "alternatives": [
+      {
+        "id": "exchange_variation",
+        "nameVi": "Biến Đổi Quân (Exchange)",
+        "nameEn": "Exchange Variation",
+        "branchFromPly": 6,
+        "moves": [
+          {"uci": "b5c6", "san": "Bxc6", "noteVi": "Đổi Tượng lấy Mã để làm hỏng cấu trúc tốt Đen.", "noteEn": "Trades Bishop for Knight to double Black's pawns."},
+          {"uci": "d7c6", "san": "dxc6", "noteVi": "Mở đường cho Hậu và Tượng ô sáng.", "noteEn": "Opens lines for the Queen and light-squared Bishop."}
+        ]
+      },
+      {
+        "id": "berlin_defense",
+        "nameVi": "Phòng thủ Berlin",
+        "nameEn": "Berlin Defense",
+        "branchFromPly": 5,
+        "moves": [
+          {"uci": "g8f6", "san": "Nf6", "noteVi": "Bức tường Berlin siêu vững chắc.", "noteEn": "The ultra-solid Berlin Wall."},
+          {"uci": "e1g1", "san": "O-O", "noteVi": "Trắng nhập thành, sẵn sàng biến tàn cuộc.", "noteEn": "White castles, allowing the famous endgame."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sicilian_defense",
+    "eco": "B20",
+    "nameVi": "Phòng thủ Sicilia (Sicilian Defense)",
+    "nameEn": "Sicilian Defense",
+    "summaryVi": "Vũ khí phản công hàng đầu của Đen chống lại 1.e4, tạo thế trận bất đối xứng giàu kịch tính.",
+    "summaryEn": "Black's most ambitious fighting reply to 1.e4, creating dynamic asymmetrical positions.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Kiểm soát trung tâm.", "noteEn": "Controls the center."},
+      {"uci": "c7c5", "san": "c5", "noteVi": "Ngăn Trắng đặt tốt đôi d4-e4 dễ dàng.", "noteEn": "Fights for d4 asymmetrically."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Chuẩn bị đẩy d4.", "noteEn": "Prepares the d4 break."},
+      {"uci": "d7d6", "san": "d6", "noteVi": "Kiểm soát e5 và mở đường cho Tượng c8.", "noteEn": "Covers e5 and frees the c8 Bishop."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Mở trung tâm — biến Sicilia Mở.", "noteEn": "Opens the center — the Open Sicilian."},
+      {"uci": "c5d4", "san": "cxd4", "noteVi": "Đen đổi tốt cánh lấy tốt trung tâm.", "noteEn": "Trades a flank pawn for a center pawn."},
+      {"uci": "f3d4", "san": "Nxd4", "noteVi": "Mã chiếm lĩnh vị trí trung tâm mạnh.", "noteEn": "Centralizes the Knight actively."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Tấn công e4 ngay.", "noteEn": "Develops with tempo on e4."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Bảo vệ e4 và phát triển Mã.", "noteEn": "Defends e4 and develops."}
+    ],
+    "alternatives": [
+      {
+        "id": "alapin",
+        "nameVi": "Sicilia Alapin (2. c3)",
+        "nameEn": "Alapin Sicilian (2. c3)",
+        "branchFromPly": 2,
+        "moves": [
+          {"uci": "c2c3", "san": "c3", "noteVi": "Chuẩn bị d4 để giữ tốt ở trung tâm.", "noteEn": "Prepares to recapture on d4 with a pawn."},
+          {"uci": "d7d5", "san": "d5", "noteVi": "Phản công trực diện trung tâm.", "noteEn": "Challenges the center immediately."}
+        ]
+      },
+      {
+        "id": "closed_sicilian",
+        "nameVi": "Sicilia Đóng (2. Nc3)",
+        "nameEn": "Closed Sicilian (2. Nc3)",
+        "branchFromPly": 2,
+        "moves": [
+          {"uci": "b1c3", "san": "Nc3", "noteVi": "Tránh lý thuyết phức tạp của Sicilia Mở.", "noteEn": "Avoids heavy Open Sicilian theory."},
+          {"uci": "b8c6", "san": "Nc6", "noteVi": "Phát triển linh hoạt.", "noteEn": "Flexible development."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "french_defense",
+    "eco": "C00",
+    "nameVi": "Phòng thủ Pháp (French Defense)",
+    "nameEn": "French Defense",
+    "summaryVi": "Hệ thống vững chắc phản công vào chuỗi tốt trung tâm của Trắng bằng c5 và f6.",
+    "summaryEn": "A resilient defense undermining White's central pawn chain with ...c5 and ...f6.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Chiếm trung tâm.", "noteEn": "Takes central space."},
+      {"uci": "e7e6", "san": "e6", "noteVi": "Chuẩn bị d5 an toàn.", "noteEn": "Prepares a supported ...d5 push."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Dựng cặp tốt trung tâm.", "noteEn": "Builds the classical pawn center."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Công kích e4 ngay lập tức.", "noteEn": "Challenges e4 right away."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Bảo vệ e4 bằng quân nhẹ.", "noteEn": "Develops and defends e4."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Tăng áp lực vào e4.", "noteEn": "Adds pressure against e4."}
+    ],
+    "alternatives": [
+      {
+        "id": "advance_french",
+        "nameVi": "Biến Tiến Tốt (3. e5)",
+        "nameEn": "Advance Variation (3. e5)",
+        "branchFromPly": 4,
+        "moves": [
+          {"uci": "e4e5", "san": "e5", "noteVi": "Chiếm không gian nhưng cố định chuỗi tốt.", "noteEn": "Gains space and fixes the center."},
+          {"uci": "c7c5", "san": "c5", "noteVi": "Đánh ngay vào gốc chuỗi tốt d4.", "noteEn": "Attacks the base of the pawn chain at d4."}
+        ]
+      },
+      {
+        "id": "exchange_french",
+        "nameVi": "Biến Đổi Tốt (3. exd5)",
+        "nameEn": "Exchange Variation (3. exd5)",
+        "branchFromPly": 4,
+        "moves": [
+          {"uci": "e4d5", "san": "exd5", "noteVi": "Đưa về thế cờ mở đối xứng, dễ chơi.", "noteEn": "Leads to an open symmetrical structure."},
+          {"uci": "e6d5", "san": "exd5", "noteVi": "Mở hoàn toàn đường chéo cho Tượng c8.", "noteEn": "Immediately frees the c8 Bishop."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caro_kann",
+    "eco": "B10",
+    "nameVi": "Phòng thủ Caro-Kann",
+    "nameEn": "Caro-Kann Defense",
+    "summaryVi": "Rất chắc chắn và dễ học, giữ Tượng ô sáng thoáng hơn Phòng thủ Pháp.",
+    "summaryEn": "Rock-solid defense that keeps Black's light-squared Bishop free outside the pawn chain.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Chiếm trung tâm.", "noteEn": "Takes central space."},
+      {"uci": "c7c6", "san": "c6", "noteVi": "Chuẩn bị đẩy d5 mà không nhốt Tượng c8.", "noteEn": "Prepares ...d5 without blocking the c8 Bishop."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Dựng đôi tốt trung tâm.", "noteEn": "Claims the full center."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Đấu trực tiếp với trung tâm.", "noteEn": "Challenges the e4 pawn."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Bảo vệ e4.", "noteEn": "Defends e4."},
+      {"uci": "d5e4", "san": "dxe4", "noteVi": "Đổi tốt để triển khai Tượng f5.", "noteEn": "Opens lines to develop the Bishop to f5."},
+      {"uci": "c3e4", "san": "Nxe4", "noteVi": "Trắng ăn lại bằng Mã.", "noteEn": "Recaptures with the Knight."},
+      {"uci": "c8f5", "san": "Bf5", "noteVi": "Đưa Tượng ra khỏi chuỗi tốt trước khi chơi e6.", "noteEn": "Develops the Bishop actively before ...e6."}
+    ],
+    "alternatives": [
+      {
+        "id": "advance_ck",
+        "nameVi": "Biến Tiến Tốt (3. e5)",
+        "nameEn": "Advance Variation (3. e5)",
+        "branchFromPly": 4,
+        "moves": [
+          {"uci": "e4e5", "san": "e5", "noteVi": "Trắng lấy không gian.", "noteEn": "White grabs space."},
+          {"uci": "c8f5", "san": "Bf5", "noteVi": "Tượng vẫn ra ngoài đẹp mắt.", "noteEn": "Bishop exits smoothly to f5."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "queens_gambit",
+    "eco": "D06",
+    "nameVi": "Gambit Hậu (Queen's Gambit)",
+    "nameEn": "Queen's Gambit",
+    "summaryVi": "Thí tạm thời tốt c4 để kiểm soát trung tâm và phát triển quân vượt trội.",
+    "summaryEn": "Temporarily offers the c4 pawn to control the center and gain smooth development.",
+    "mainLine": [
+      {"uci": "d2d4", "san": "d4", "noteVi": "Mở đầu chiến lược kiểm soát trung tâm chắc chắn.", "noteEn": "Solid central opening with the queen's pawn."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Ngăn e4 và giữ chỗ ở trung tâm.", "noteEn": "Prevents e4 and claims space."},
+      {"uci": "c2c4", "san": "c4", "noteVi": "Đánh vào tốt d5 của Đen.", "noteEn": "Challenges the d5 pawn."},
+      {"uci": "e7e6", "san": "e6", "noteVi": "Từ chối Gambit Hậu (QGD) vững chắc.", "noteEn": "Queen's Gambit Declined — classical solidity."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Tăng áp lực vào d5.", "noteEn": "Increases pressure on d5."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phát triển Mã và bảo vệ d5.", "noteEn": "Develops and supports d5."}
+    ],
+    "alternatives": [
+      {
+        "id": "qga",
+        "nameVi": "Chấp nhận Gambit Hậu (QGA)",
+        "nameEn": "Queen's Gambit Accepted",
+        "branchFromPly": 3,
+        "moves": [
+          {"uci": "d5c4", "san": "dxc4", "noteVi": "Ăn tốt nhưng không cố giữ bằng mọi giá.", "noteEn": "Takes the pawn temporarily for active play."},
+          {"uci": "g1f3", "san": "Nf3", "noteVi": "Ngăn ...e5 và chuẩn bị lấy lại tốt.", "noteEn": "Prevents ...e5 and prepares recovery."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "london_system",
+    "eco": "D02",
+    "nameVi": "Hệ thống London (London System)",
+    "nameEn": "London System",
+    "summaryVi": "Hệ thống cực kỳ dễ nắm bắt và đáng tin cậy với cấu trúc kim tự tháp d4-e3-c3 và Bf4.",
+    "summaryEn": "Ultra-reliable universal system featuring Bf4 and a solid d4-e3-c3 pyramid.",
+    "mainLine": [
+      {"uci": "d2d4", "san": "d4", "noteVi": "Chiếm trung tâm.", "noteEn": "Claims central space."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Phản hồi đối xứng.", "noteEn": "Symmetrical reply."},
+      {"uci": "c1f4", "san": "Bf4", "noteVi": "Nước đặc trưng của London — kiểm soát e5.", "noteEn": "Signature London move controlling e5."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phát triển tự nhiên.", "noteEn": "Natural development."},
+      {"uci": "e2e3", "san": "e3", "noteVi": "Mở đường cho Tượng f1 và bảo vệ d4.", "noteEn": "Opens the light-squared Bishop and supports d4."},
+      {"uci": "c7c5", "san": "c5", "noteVi": "Đen tìm cách phá cấu trúc Trắng.", "noteEn": "Black challenges the center."},
+      {"uci": "c2c3", "san": "c3", "noteVi": "Hoàn thiện kim tự tháp vững chắc.", "noteEn": "Completes the solid pawn pyramid."}
+    ],
+    "alternatives": [
+      {
+        "id": "jobava_london",
+        "nameVi": "London Jobava (2. Nc3)",
+        "nameEn": "Jobava London (2. Nc3)",
+        "branchFromPly": 2,
+        "moves": [
+          {"uci": "b1c3", "san": "Nc3", "noteVi": "Phong cách tấn công sắc bén hơn.", "noteEn": "A sharper, attacking twist on the London."},
+          {"uci": "g8f6", "san": "Nf6", "noteVi": "Giữ chắc trung tâm.", "noteEn": "Keeps the center defended."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kings_indian",
+    "eco": "E60",
+    "nameVi": "Phòng thủ Ấn Độ Vua (King's Indian)",
+    "nameEn": "King's Indian Defense",
+    "summaryVi": "Nhường trung tâm sớm rồi dùng Tượng g7 và đòn đẩy ...e5/...f5 tấn công cánh Vua.",
+    "summaryEn": "Allows a big White center before striking back with ...e5 and a fierce kingside attack.",
+    "mainLine": [
+      {"uci": "d2d4", "san": "d4", "noteVi": "Chiếm trung tâm.", "noteEn": "Claims space."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Ngăn e4 tức thì.", "noteEn": "Prevents immediate e4."},
+      {"uci": "c2c4", "san": "c4", "noteVi": "Mở rộng cánh Hậu.", "noteEn": "Expands centrally."},
+      {"uci": "g7g6", "san": "g6", "noteVi": "Chuẩn bị fianchetto Tượng lên g7.", "noteEn": "Prepares the kingside fianchetto."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Kiểm soát e4.", "noteEn": "Prepares e4."},
+      {"uci": "f8g7", "san": "Bg7", "noteVi": "Tượng bắn chéo qua toàn bàn cờ.", "noteEn": "Monster diagonal targeting the queenside."},
+      {"uci": "e2e4", "san": "e4", "noteVi": "Trắng lập trung tâm rộng lớn.", "noteEn": "White builds the broad pawn center."},
+      {"uci": "d7d6", "san": "d6", "noteVi": "Ngăn e5 và chuẩn bị nhập thành.", "noteEn": "Controls e5 and prepares castling."}
+    ],
+    "alternatives": [
+      {
+        "id": "saemisch_kid",
+        "nameVi": "Biến Sämisch (5. f3)",
+        "nameEn": "Sämisch Variation (5. f3)",
+        "branchFromPly": 8,
+        "moves": [
+          {"uci": "f2f3", "san": "f3", "noteVi": "Củng cố e4 và chuẩn bị tấn công cánh Vua.", "noteEn": "Cements e4 preparing Be3 and Qd2."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scandinavian",
+    "eco": "B01",
+    "nameVi": "Phòng thủ Scandinavia",
+    "nameEn": "Scandinavian Defense",
+    "summaryVi": "Thách thức tốt e4 ngay từ nước đầu, rất gọn gàng và dễ nhớ cho người mới.",
+    "summaryEn": "Challenges e4 on move one, producing straightforward and easy-to-learn structures.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Mở trung tâm.", "noteEn": "Opens the center."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Công kích e4 ngay lập tức.", "noteEn": "Strikes e4 on move one."},
+      {"uci": "e4d5", "san": "exd5", "noteVi": "Trắng ăn tốt mở cờ.", "noteEn": "Captures cleanly."},
+      {"uci": "d8d5", "san": "Qxd5", "noteVi": "Lấy lại tốt ngay bằng Hậu.", "noteEn": "Recaptures with the Queen."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Phát triển có nhịp (tempo) đuổi Hậu.", "noteEn": "Develops with tempo on the Queen."},
+      {"uci": "d5a5", "san": "Qa5", "noteVi": "Rút Hậu an toàn, giữ ghim nhẹ c3.", "noteEn": "Retreats safely maintaining subtle pressure."}
+    ],
+    "alternatives": [
+      {
+        "id": "modern_scandi",
+        "nameVi": "Scandinavia Hiện đại (2... Nf6)",
+        "nameEn": "Modern Scandinavian (2... Nf6)",
+        "branchFromPly": 3,
+        "moves": [
+          {"uci": "g8f6", "san": "Nf6", "noteVi": "Ăn lại tốt bằng Mã để tránh mất nhịp Hậu.", "noteEn": "Recaptures with a Knight avoiding early Queen tempo."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scotch_game",
+    "eco": "C45",
+    "nameVi": "Khai cuộc Scotland (Scotch Game)",
+    "nameEn": "Scotch Game",
+    "summaryVi": "Mở trung tâm sớm với 3.d4, rất trực diện và giúp né nhiều biến lý thuyết dài.",
+    "summaryEn": "Direct central opening with 3.d4 leading to lively open play.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Tốt Vua.", "noteEn": "King's pawn."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Đối xứng.", "noteEn": "Symmetrical."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Phát triển Mã.", "noteEn": "Develops Knight."},
+      {"uci": "b8c6", "san": "Nc6", "noteVi": "Giữ e5.", "noteEn": "Defends e5."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Đập vỡ trung tâm ngay ở nước thứ 3.", "noteEn": "Breaks open the center on move 3."},
+      {"uci": "e5d4", "san": "exd4", "noteVi": "Đen bắt buộc phải đổi tốt.", "noteEn": "Black practically must capture."},
+      {"uci": "f3d4", "san": "Nxd4", "noteVi": "Mã Trắng chiếm lĩnh ô trung tâm.", "noteEn": "Centralizes the Knight strongly."}
+    ],
+    "alternatives": [
+      {
+        "id": "scotch_gambit",
+        "nameVi": "Gambit Scotland (4. Bc4)",
+        "nameEn": "Scotch Gambit (4. Bc4)",
+        "branchFromPly": 6,
+        "moves": [
+          {"uci": "f1c4", "san": "Bc4", "noteVi": "Thí tốt tạm để phát triển tốc độ cao.", "noteEn": "Skips Nxd4 for rapid piece activity."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vienna_game",
+    "eco": "C25",
+    "nameVi": "Khai cuộc Viên (Vienna Game)",
+    "nameEn": "Vienna Game",
+    "summaryVi": "Phát triển Mã c3 trước để chuẩn bị f4 tấn công mạnh mẽ bên cánh Vua.",
+    "summaryEn": "Develops Nc3 early to prepare an aggressive f4 kingside strike.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Mở trung tâm.", "noteEn": "Opens center."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Đối xứng.", "noteEn": "Symmetrical."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Giữ linh hoạt cho tốt f.", "noteEn": "Keeps the f-pawn flexible."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phát triển phản công.", "noteEn": "Solid counter-development."},
+      {"uci": "f2f4", "san": "f4", "noteVi": "Gambit Viên tấn công trực diện trung tâm.", "noteEn": "The sharp Vienna Gambit."}
+    ],
+    "alternatives": [
+      {
+        "id": "vienna_bc4",
+        "nameVi": "Tượng c4 an toàn (3. Bc4)",
+        "nameEn": "Positional Bishop (3. Bc4)",
+        "branchFromPly": 4,
+        "moves": [
+          {"uci": "f1c4", "san": "Bc4", "noteVi": "Nhắm f7 trước khi quyết định f4.", "noteEn": "Targets f7 calmly before pushing f4."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "english_opening",
+    "eco": "A10",
+    "nameVi": "Khai cuộc Anh (English Opening)",
+    "nameEn": "English Opening",
+    "summaryVi": "Mở từ cánh bằng 1.c4 kiểm soát chặt ô d5, linh hoạt chuyển hóa sang nhiều hệ thống.",
+    "summaryEn": "Flank opening fighting for d5 with rich positional flexibility.",
+    "mainLine": [
+      {"uci": "c2c4", "san": "c4", "noteVi": "Khống chế d5 từ cánh.", "noteEn": "Controls d5 from the flank."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Sicilia đảo màu cho Đen.", "noteEn": "A Reversed Sicilian setup."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Tăng cường kiểm soát d5.", "noteEn": "Reinforces control of d5."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phát triển quân nhẹ.", "noteEn": "Develops smoothly."}
+    ],
+    "alternatives": [
+      {
+        "id": "symmetrical_english",
+        "nameVi": "Anh Đối Xứng (1... c5)",
+        "nameEn": "Symmetrical English (1... c5)",
+        "branchFromPly": 1,
+        "moves": [
+          {"uci": "c7c5", "san": "c5", "noteVi": "Phản chiếu cánh Hậu của Trắng.", "noteEn": "Mirrors White's flank control."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "slav_defense",
+    "eco": "D10",
+    "nameVi": "Phòng thủ Slav",
+    "nameEn": "Slav Defense",
+    "summaryVi": "Bảo vệ d5 bằng c6 cực kỳ kiên cố, giữ thông thoáng cho Tượng c8.",
+    "summaryEn": "Ultra-solid defense backing up d5 with c6 while keeping the c8 Bishop free.",
+    "mainLine": [
+      {"uci": "d2d4", "san": "d4", "noteVi": "Tốt Hậu.", "noteEn": "Queen's pawn."},
+      {"uci": "d7d5", "san": "d5", "noteVi": "Chiếm trung tâm.", "noteEn": "Claims center."},
+      {"uci": "c2c4", "san": "c4", "noteVi": "Gambit Hậu.", "noteEn": "Queen's Gambit."},
+      {"uci": "c7c6", "san": "c6", "noteVi": "Ủng hộ d5 chắc chắn.", "noteEn": "Supports d5 firmly."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Phát triển Mã.", "noteEn": "Develops Knight."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Giữ chắc cấu trúc.", "noteEn": "Solidifies the position."}
+    ],
+    "alternatives": [
+      {
+        "id": "semi_slav",
+        "nameVi": "Bán Slav (Semi-Slav)",
+        "nameEn": "Semi-Slav",
+        "branchFromPly": 6,
+        "moves": [
+          {"uci": "b1c3", "san": "Nc3", "noteVi": "Gây áp lực lên d5.", "noteEn": "Pressures d5."},
+          {"uci": "e7e6", "san": "e6", "noteVi": "Tạo tam giác tốt bền vững.", "noteEn": "Forms the resilient triangle structure."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nimzo_indian",
+    "eco": "E20",
+    "nameVi": "Phòng thủ Nimzo-Ấn Độ",
+    "nameEn": "Nimzo-Indian Defense",
+    "summaryVi": "Ghim Mã c3 ngay bằng Tượng b4 để kiềm chế e4 và làm chủ thế trận trung tâm.",
+    "summaryEn": "Pins the c3 Knight early to fight for e4 and create lasting positional imbalances.",
+    "mainLine": [
+      {"uci": "d2d4", "san": "d4", "noteVi": "Tốt Hậu.", "noteEn": "Queen's pawn."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Ngăn e4.", "noteEn": "Controls e4."},
+      {"uci": "c2c4", "san": "c4", "noteVi": "Chiếm không gian.", "noteEn": "Gains space."},
+      {"uci": "e7e6", "san": "e6", "noteVi": "Mở đường cho Tượng f8.", "noteEn": "Prepares ...Bb4."},
+      {"uci": "b1c3", "san": "Nc3", "noteVi": "Nhằm đẩy e4.", "noteEn": "Aims for e4."},
+      {"uci": "f8b4", "san": "Bb4", "noteVi": "Ghim Mã c3 đầy chiến lược.", "noteEn": "Strategically pins the c3 Knight."}
+    ],
+    "alternatives": [
+      {
+        "id": "rubinstein_nimzo",
+        "nameVi": "Biến Rubinstein (4. e3)",
+        "nameEn": "Rubinstein Variation (4. e3)",
+        "branchFromPly": 6,
+        "moves": [
+          {"uci": "e2e3", "san": "e3", "noteVi": "Phát triển chắc chắn chuẩn bị Bd3/Nf3.", "noteEn": "Solidly prepares Bd3 and Nf3."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "philidor_defense",
+    "eco": "C41",
+    "nameVi": "Phòng thủ Philidor",
+    "nameEn": "Philidor Defense",
+    "summaryVi": "Phòng thủ chắc chắn nhưng hơi thụ động, đòi hỏi Đen chủ động phản công trung tâm đúng lúc.",
+    "summaryEn": "Compact classical defense requiring timely counterplay against White's space.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Tốt Vua.", "noteEn": "King's pawn."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Đối xứng.", "noteEn": "Symmetrical."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Tấn công e5.", "noteEn": "Attacks e5."},
+      {"uci": "d7d6", "san": "d6", "noteVi": "Bảo vệ e5 bằng tốt.", "noteEn": "Defends e5 solidly with a pawn."},
+      {"uci": "d2d4", "san": "d4", "noteVi": "Trắng mở trung tâm giành ưu thế không gian.", "noteEn": "White grabs space in the center."}
+    ],
+    "alternatives": [
+      {
+        "id": "hanham",
+        "nameVi": "Biến Hanham (4... Nd7)",
+        "nameEn": "Hanham Variation (4... Nd7)",
+        "branchFromPly": 5,
+        "moves": [
+          {"uci": "b8d7", "san": "Nd7", "noteVi": "Giữ chắc điểm e5.", "noteEn": "Reinforces the e5 strongpoint."}
+        ]
+      }
+    ]
+  },
+  {
+    "id": "petrov_defense",
+    "eco": "C42",
+    "nameVi": "Phòng thủ Nga (Petrov Defense)",
+    "nameEn": "Petrov's Defense",
+    "summaryVi": "Phản công đối xứng vào e4 ở nước thứ 2, được nhiều đại kiện tướng dùng để thủ hòa chắc chắn.",
+    "summaryEn": "Symmetric counter-attack on e4 renowned at grandmaster level for its solidity.",
+    "mainLine": [
+      {"uci": "e2e4", "san": "e4", "noteVi": "Tốt Vua.", "noteEn": "King's pawn."},
+      {"uci": "e7e5", "san": "e5", "noteVi": "Đối xứng.", "noteEn": "Symmetrical."},
+      {"uci": "g1f3", "san": "Nf3", "noteVi": "Tấn công e5.", "noteEn": "Attacks e5."},
+      {"uci": "g8f6", "san": "Nf6", "noteVi": "Phản công ngay vào e4 thay vì phòng thủ.", "noteEn": "Counter-attacks e4 immediately."},
+      {"uci": "f3e5", "san": "Nxe5", "noteVi": "Trắng ăn tốt e5.", "noteEn": "White takes e5."},
+      {"uci": "d7d6", "san": "d6", "noteVi": "Đuổi Mã trước khi lấy lại tốt e4.", "noteEn": "Kicks the Knight before capturing on e4."},
+      {"uci": "e5f3", "san": "Nf3", "noteVi": "Lùi Mã an toàn.", "noteEn": "Retreats safely."},
+      {"uci": "f6e4", "san": "Nxe4", "noteVi": "Cân bằng vật chất hoàn toàn.", "noteEn": "Restores material equality."}
+    ],
+    "alternatives": [
+      {
+        "id": "stafford_gambit",
+        "nameVi": "Gambit Stafford",
+        "nameEn": "Stafford Gambit",
+        "branchFromPly": 5,
+        "moves": [
+          {"uci": "b8c6", "san": "Nc6", "noteVi": "Thí tốt giăng bẫy chiến thuật táo bạo.", "noteEn": "Risks a pawn for tricky tactical traps."}
+        ]
+      }
+    ]
+  }
+]
