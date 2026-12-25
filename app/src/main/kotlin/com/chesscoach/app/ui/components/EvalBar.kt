@@ -87,10 +87,8 @@ fun EvalBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(18.dp)
-                .clip(RoundedCornerShape(6.dp))
+                .height(14.dp)
                 .background(Color(0xFF1F2937))
-                .border(1.dp, Color(0x3394A3B8), RoundedCornerShape(6.dp))
         ) {
             Box(
                 modifier = Modifier
@@ -101,12 +99,13 @@ fun EvalBar(
             )
             Text(
                 text = label,
-                fontSize = 11.sp,
+                fontSize = 9.sp,
+                lineHeight = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (whiteAhead) Color(0xFF111827) else Color(0xFFF9FAFB),
                 modifier = Modifier
                     .align(if (whiteAhead) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = 6.dp)
             )
         }
     }

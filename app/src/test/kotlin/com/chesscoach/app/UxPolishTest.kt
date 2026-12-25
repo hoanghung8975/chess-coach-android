@@ -52,4 +52,15 @@ class UxPolishTest {
         assertEquals(32, analyzeDefaults.hashMb)
         assertEquals(3, analyzeDefaults.multiPv)
     }
+
+    @Test
+    fun eloTierLabelsAndNewStringsArePopulated() {
+        val elos = listOf(400, 900, 1300, 1750, 2150, 2600)
+        assertEquals(6, elos.map { VietnameseStrings.eloTierLabel(it) }.toSet().size)
+        assertEquals(6, elos.map { EnglishStrings.eloTierLabel(it) }.toSet().size)
+        assertTrue(VietnameseStrings.editorDragHint.isNotBlank())
+        assertTrue(EnglishStrings.editorDragHint.isNotBlank())
+        assertTrue(VietnameseStrings.loadAndReviewActiveGame.isNotBlank())
+        assertTrue(EnglishStrings.loadAndReviewActiveGame.isNotBlank())
+    }
 }

@@ -56,6 +56,15 @@ data class EngineMatchConfig(
     val chess960: Boolean = false
 )
 
+internal fun applyEditorDrag(board: IntArray, from: Square, to: Square?): IntArray? {
+    val code = board[from.index]
+    if (code == 0) return null
+    val next = board.copyOf()
+    next[from.index] = 0
+    if (to != null) next[to.index] = code
+    return next
+}
+
 data class AnalyzeUiState(
     val mode: AnalyzeMode = AnalyzeMode.LIVE,
     val toolMode: ToolMode = ToolMode.BOARD_EDITOR,
@@ -232,17 +241,22 @@ class AnalyzeViewModel(
             val entity = gameRepository.getGameById(gameId) ?: return@launch
             val parsed = PgnCodec.parseSingle(entity.annotatedPgn ?: entity.pgn).getOrNull() ?: return@launch
             val savedReview = gameRepository.getSavedReview(gameId)
+            analysisJob?.cancel()
+            reviewJob?.cancel()
             tree = parsed
             val main = tree.mainlineNodes()
             currentNode = if (jumpToPly != null) {
-                main.firstOrNull { it.ply == jumpToPly } ?: tree.rootNode
+                main.firstOrNull { it.ply == jumpToPly } ?: main.lastOrNull() ?: tree.rootNode
             } else {
-                tree.rootNode
+                main.lastOrNull() ?: tree.rootNode
             }
+            val shouldFlip = parsed.headers["White"]?.startsWith("Stockfish") == true &&
+                parsed.headers["Black"]?.startsWith("Stockfish") != true
             _state.update {
                 it.copy(
                     mode = if (openReview) AnalyzeMode.REVIEW else AnalyzeMode.LIVE,
                     activeGameId = gameId,
+                    flipped = shouldFlip,
                     reviewReport = savedReview,
                     reviewCompletedPlies = savedReview?.evaluations?.size ?: 0,
                     reviewTotalPlies = main.size,
@@ -253,7 +267,53 @@ class AnalyzeViewModel(
                 )
             }
             syncTreeState()
-            if (!openReview) startLiveAnalysisIfEnabled()
+            if (openReview && savedReview == null && main.isNotEmpty()) {
+                runCoachReview()
+            } else if (!openReview) {
+                startLiveAnalysisIfEnabled()
+            }
+        }
+    }
+
+    fun loadPgn(
+        pgn: String,
+        openReview: Boolean,
+        jumpToPly: Int? = null,
+        gameId: Long? = null,
+        autoRunReview: Boolean = false
+    ) {
+        analysisJob?.cancel()
+        reviewJob?.cancel()
+        val parsed = PgnCodec.parseSingle(pgn).getOrNull() ?: return
+        tree = parsed
+        val main = tree.mainlineNodes()
+        currentNode = if (jumpToPly != null) {
+            main.firstOrNull { it.ply == jumpToPly } ?: main.lastOrNull() ?: tree.rootNode
+        } else {
+            main.lastOrNull() ?: tree.rootNode
+        }
+        val shouldFlip = parsed.headers["White"]?.startsWith("Stockfish") == true &&
+            parsed.headers["Black"]?.startsWith("Stockfish") != true
+        _state.update {
+            it.copy(
+                mode = if (openReview) AnalyzeMode.REVIEW else AnalyzeMode.LIVE,
+                activeGameId = gameId,
+                flipped = shouldFlip,
+                reviewReport = null,
+                reviewCompletedPlies = 0,
+                reviewTotalPlies = main.size,
+                whyBlunderEval = null,
+                retryQueue = emptyList(),
+                retryClearedAll = false,
+                savedFsrsPlies = emptySet(),
+                bleOutOfSync = false
+            )
+        }
+        syncTreeState()
+        if (openReview && autoRunReview && main.isNotEmpty()) {
+            runCoachReview()
+        } else if (!openReview) {
+            startLiveAnalysisIfEnabled()
         }
     }
 
@@ -531,7 +591,17 @@ class AnalyzeViewModel(
     fun onEditorSquareTap(sq: Square) {
         val next = _state.value.editorBoard.copyOf()
         val sel = _state.value.editorSelectedPiece
-        next[sq.index] = sel?.encode() ?: 0
+        if (sel == null) {
+            next[sq.index] = 0
+        } else {
+            val encoded = sel.encode()
+            next[sq.index] = if (next[sq.index] == encoded) 0 else encoded
+        }
+        updateEditorPosition(board = next)
+    }
+
+    fun onEditorDragMove(from: Square, to: Square?) {
+        val next = applyEditorDrag(_state.value.editorBoard, from, to) ?: return
         updateEditorPosition(board = next)
     }
 

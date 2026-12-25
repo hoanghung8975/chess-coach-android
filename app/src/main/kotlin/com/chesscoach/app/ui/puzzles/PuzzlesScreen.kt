@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
+import com.chesscoach.app.ui.components.SquareBadge
 import com.chesscoach.app.ui.play.DockActionButton
 import com.chesscoach.core.chess.FenCodec
 import com.chesscoach.core.chess.MoveGenerator
@@ -88,12 +89,13 @@ fun PuzzlesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -128,7 +130,7 @@ fun PuzzlesScreen(
                 }
             }
             PuzzlePlayStatus.EMPTY -> {
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(s.noPuzzlesMatch)
                         Button(onClick = { showFilterSheet = true }) { Text(s.filter) }
@@ -140,8 +142,10 @@ fun PuzzlesScreen(
                     Text(
                         "${s.yourTurn} (${if (state.userFlipped) s.black else s.white})  •  Elo ${puzzle.rating}",
                         fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp)
                     )
+                    // Full-width edge-to-edge board for maximum clarity
                     ChessBoard(
                         position = state.position,
                         boardTheme = settings.boardTheme,
@@ -151,53 +155,59 @@ fun PuzzlesScreen(
                         lastMove = state.lastMove,
                         highlightSquares = hintHighlight,
                         arrows = hintArrows,
+                        badge = state.lastMove?.let { mv -> state.lastMoveQuality?.let { SquareBadge(mv.to, it) } },
                         interactive = state.status != PuzzlePlayStatus.SOLVED,
                         onMove = { viewModel.submitMove(it) },
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    if (state.status == PuzzlePlayStatus.WRONG_TRY) {
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0x33EF4444)), modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(s.puzzleFailed, color = Color(0xFFF87171), modifier = Modifier.weight(1f), fontSize = 13.sp)
-                                OutlinedButton(onClick = { viewModel.saveCurrentPuzzleToFsrs() }, enabled = !state.savedToFsrs) {
-                                    Text(if (state.savedToFsrs) s.savedToFsrs else s.saveToFsrs, fontSize = 11.sp)
-                                }
-                            }
-                        }
-                    }
-
-                    if (state.status == PuzzlePlayStatus.SOLVED) {
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0x3322C55E)), modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                val deltaText = state.lastDelta?.let { if (it >= 0) " (+$it)" else " ($it)" } ?: ""
-                                Text("${s.puzzleSolved}$deltaText", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { viewModel.loadNextPuzzle() }) { Text(s.nextPuzzle) }
-                                    OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(state.position)) }) { Text(s.analyzeNow) }
-                                }
-                            }
-                        }
-                    }
-
-                    // Clean Action Dock
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceEvenly
+                        if (state.status == PuzzlePlayStatus.WRONG_TRY) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0x33EF4444)), modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(s.puzzleFailed, color = Color(0xFFF87171), modifier = Modifier.weight(1f), fontSize = 13.sp)
+                                    OutlinedButton(onClick = { viewModel.saveCurrentPuzzleToFsrs() }, enabled = !state.savedToFsrs) {
+                                        Text(if (state.savedToFsrs) s.savedToFsrs else s.saveToFsrs, fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (state.status == PuzzlePlayStatus.SOLVED) {
+                            Card(colors = CardDefaults.cardColors(containerColor = Color(0x3322C55E)), modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    val deltaText = state.lastDelta?.let { if (it >= 0) " (+$it)" else " ($it)" } ?: ""
+                                    Text("${s.puzzleSolved}$deltaText", color = Color(0xFF4ADE80), fontWeight = FontWeight.Bold)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { viewModel.loadNextPuzzle() }) { Text(s.nextPuzzle) }
+                                        OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(state.position)) }) { Text(s.analyzeNow) }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Clean Action Dock
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 2.dp,
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            DockActionButton(Icons.Default.Lightbulb, s.hint, Modifier.weight(1f)) { viewModel.requestHint() }
-                            DockActionButton(Icons.Default.SkipNext, s.nextPuzzle, Modifier.weight(1f)) { viewModel.loadNextPuzzle() }
-                            DockActionButton(Icons.Default.Analytics, s.analyzeNow, Modifier.weight(1f)) { onAnalyzeFen(FenCodec.toFen(state.position)) }
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                DockActionButton(Icons.Default.Lightbulb, s.hint, Modifier.weight(1f)) { viewModel.requestHint() }
+                                DockActionButton(Icons.Default.SkipNext, s.nextPuzzle, Modifier.weight(1f)) { viewModel.loadNextPuzzle() }
+                                DockActionButton(Icons.Default.Analytics, s.analyzeNow, Modifier.weight(1f)) { onAnalyzeFen(FenCodec.toFen(state.position)) }
+                            }
                         }
                     }
                 }

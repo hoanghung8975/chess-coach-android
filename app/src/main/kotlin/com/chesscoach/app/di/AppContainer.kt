@@ -20,6 +20,13 @@ sealed interface PendingHandoff {
     data class OpenReview(val gameId: Long) : PendingHandoff
     data class OpenAnalysisFen(val fen: String, val variant: Variant = Variant.STANDARD) : PendingHandoff
     data class OpenAnalysisGame(val gameId: Long, val jumpToPly: Int? = null) : PendingHandoff
+    data class OpenAnalysisPgn(
+        val pgn: String,
+        val openReview: Boolean = false,
+        val jumpToPly: Int? = null,
+        val gameId: Long? = null,
+        val autoRunReview: Boolean = false
+    ) : PendingHandoff
     data class ContinueVsAi(val fen: String, val variant: Variant = Variant.STANDARD) : PendingHandoff
     data class SearchHistoryFen(val fen: String) : PendingHandoff
 }

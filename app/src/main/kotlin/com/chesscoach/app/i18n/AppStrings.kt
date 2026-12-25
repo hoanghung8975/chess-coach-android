@@ -219,8 +219,42 @@ data class AppStrings(
     val skip: String,
     val startPlaying: String,
     val back: String,
-    val helpAndGuides: String
+    val helpAndGuides: String,
+    // v1.2.0 polish
+    val editorDragHint: String,
+    val loadActiveGame: String,
+    val loadAndReviewActiveGame: String,
+    val openFromHistory: String,
+    val noGameLoadedForReview: String,
+    val coachShort: String,
+    val evalShort: String,
+    val alertShort: String,
+    val arrowsShort: String,
+    val playVsAiSubtitle: String,
+    val twoPlayersSubtitle: String,
+    val chess960Desc: String,
+    val startMatchNow: String,
+    val casualSubtitle: String,
+    val tapPieceOrDragHint: String
 ) {
+    fun eloTierLabel(elo: Int): String = when (language) {
+        AppLanguage.VI -> when {
+            elo < 800 -> "Tập sự"
+            elo < 1200 -> "Cơ bản"
+            elo < 1600 -> "Trung bình"
+            elo < 2000 -> "Khá giỏi"
+            elo < 2400 -> "Cao thủ"
+            else -> "Kiện tướng"
+        }
+        AppLanguage.EN -> when {
+            elo < 800 -> "Beginner"
+            elo < 1200 -> "Novice"
+            elo < 1600 -> "Intermediate"
+            elo < 2000 -> "Advanced"
+            elo < 2400 -> "Expert"
+            else -> "Master"
+        }
+    }
     fun botStyleLabel(style: BotStyle): String = when (language) {
         AppLanguage.VI -> when (style) {
             BotStyle.ATTACKING -> "Tấn công"
@@ -531,7 +565,22 @@ val VietnameseStrings = AppStrings(
     skip = "Bỏ qua",
     startPlaying = "Bắt đầu chơi!",
     back = "Quay lại",
-    helpAndGuides = "Trợ giúp & Hướng dẫn"
+    helpAndGuides = "Trợ giúp & Hướng dẫn",
+    editorDragHint = "Chạm quân dưới rồi chạm ô để thêm • Kéo quân trên bàn để dời • Kéo ra ngoài bàn để xóa",
+    loadActiveGame = "Nạp ván đang chơi với AI",
+    loadAndReviewActiveGame = "Nạp & Đánh giá ván đang chơi",
+    openFromHistory = "Chọn ván từ Lịch sử",
+    noGameLoadedForReview = "Chưa có ván cờ nào được nạp để HLV chấm điểm. Hãy nạp ván bạn đang đấu với AI hoặc chọn một ván từ Lịch sử.",
+    coachShort = "HLV",
+    evalShort = "Điểm",
+    alertShort = "Cảnh báo",
+    arrowsShort = "Mũi tên",
+    playVsAiSubtitle = "AI như người thật • Elo 400–3000",
+    twoPlayersSubtitle = "Chơi cùng bạn trên một máy",
+    chess960Desc = "Xếp ngẫu nhiên hàng quân sau (Fischer Random)",
+    startMatchNow = "Bắt đầu ván đấu",
+    casualSubtitle = "Không giới hạn thời gian — thoải mái suy nghĩ",
+    tapPieceOrDragHint = "Chạm hoặc kéo quân cờ để đi"
 )
 
 val EnglishStrings = AppStrings(
@@ -735,7 +784,22 @@ val EnglishStrings = AppStrings(
     skip = "Skip",
     startPlaying = "Start Playing!",
     back = "Back",
-    helpAndGuides = "Help & Guides"
+    helpAndGuides = "Help & Guides",
+    editorDragHint = "Tap piece below then square to add • Drag on board to move • Drag off board to remove",
+    loadActiveGame = "Load active AI game",
+    loadAndReviewActiveGame = "Load & Review active game",
+    openFromHistory = "Pick from History",
+    noGameLoadedForReview = "No game loaded to review yet. Load your active AI game or choose one from History.",
+    coachShort = "Coach",
+    evalShort = "Eval",
+    alertShort = "Alerts",
+    arrowsShort = "Arrows",
+    playVsAiSubtitle = "Human-like AI • Elo 400–3000",
+    twoPlayersSubtitle = "Pass & play on one device",
+    chess960Desc = "Randomized back rank (Fischer Random)",
+    startMatchNow = "Start Match",
+    casualSubtitle = "Untimed — take your time to think",
+    tapPieceOrDragHint = "Tap or drag a piece to move"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings =

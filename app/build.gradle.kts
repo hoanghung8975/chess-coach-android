@@ -13,8 +13,8 @@ android {
         applicationId = "com.chesscoach.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         val includeArmv7 = project.findProperty("includeArmv7") == "true"
         ndk {
@@ -22,9 +22,33 @@ android {
         }
     }
 
+    val releaseKeystorePath = System.getenv("CHESSCOACH_KEYSTORE_PATH")
+    val releaseKeystorePass = System.getenv("CHESSCOACH_KEYSTORE_PASS")
+    val releaseKeyAlias = System.getenv("CHESSCOACH_KEY_ALIAS")
+    val releaseKeyPass = System.getenv("CHESSCOACH_KEY_PASS")
+    val hasReleaseSigning = !releaseKeystorePath.isNullOrBlank() &&
+        !releaseKeystorePass.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPass.isNullOrBlank() &&
+        file(releaseKeystorePath).exists()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePass
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -70,110 +69,150 @@ fun BoardEditorPanel(
     )
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        EvalBar(
-            whiteCp = state.editorEvalWhiteCp,
-            whiteMate = state.editorEvalWhiteMate,
-            vertical = false
-        )
-        ChessBoard(
-            position = previewPos,
-            boardTheme = settings.boardTheme,
-            pieceSet = settings.pieceSet,
-            flipped = state.flipped,
-            interactive = false,
-            onSquareTap = { sq -> viewModel.onEditorSquareTap(sq) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (!state.editorValidation.isValid) {
-            Text(
-                "${s.invalidFen}: ${state.editorValidation.errors.joinToString(", ")}",
-                color = MaterialTheme.colorScheme.error,
-                fontSize = 12.sp
+        // Edge-to-edge EvalBar + Board for maximum editing space and unobstructed drag-off-to-delete
+        Column(modifier = Modifier.fillMaxWidth()) {
+            EvalBar(
+                whiteCp = state.editorEvalWhiteCp,
+                whiteMate = state.editorEvalWhiteMate,
+                vertical = false
+            )
+            ChessBoard(
+                position = previewPos,
+                boardTheme = settings.boardTheme,
+                pieceSet = settings.pieceSet,
+                flipped = state.flipped,
+                interactive = false,
+                editorMode = true,
+                onSquareTap = { sq -> viewModel.onEditorSquareTap(sq) },
+                onEditorDragMove = { from, to -> viewModel.onEditorDragMove(from, to) },
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
-        // Piece palette (White + Black + Erase)
-        val whitePieces = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT, PieceType.PAWN)
-            .map { Piece(ChessColor.WHITE, it) }
-        val blackPieces = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT, PieceType.PAWN)
-            .map { Piece(ChessColor.BLACK, it) }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (!state.editorValidation.isValid) {
+                Text(
+                    "${s.invalidFen}: ${state.editorValidation.errors.joinToString(", ")}",
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+            }
 
-        listOf(whitePieces, blackPieces).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                row.forEach { piece ->
-                    val selected = state.editorSelectedPiece == piece
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
-                            .border(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            .clickable { viewModel.selectEditorPiece(piece) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.size(34.dp)) {
-                            drawChessPiece(piece, Offset.Zero, size.width, settings.pieceSet)
+            // Clear 1-line drag-off-to-delete instruction
+            Text(
+                text = s.editorDragHint,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+
+            // Piece palette (White + Black — no separate Erase chip needed; drag off board to remove)
+            val whitePieces = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT, PieceType.PAWN)
+                .map { Piece(ChessColor.WHITE, it) }
+            val blackPieces = listOf(PieceType.KING, PieceType.QUEEN, PieceType.ROOK, PieceType.BISHOP, PieceType.KNIGHT, PieceType.PAWN)
+                .map { Piece(ChessColor.BLACK, it) }
+
+            listOf(whitePieces, blackPieces).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    row.forEach { piece ->
+                        val selected = state.editorSelectedPiece == piece
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .clickable { viewModel.selectEditorPiece(piece) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.size(36.dp)) {
+                                drawChessPiece(piece, Offset.Zero, size.width, settings.pieceSet)
+                            }
                         }
                     }
                 }
             }
-        }
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            FilterChip(
-                selected = state.editorSelectedPiece == null,
-                onClick = { viewModel.selectEditorPiece(null) },
-                label = { Text(s.erase) }
-            )
-            FilterChip(
-                selected = state.editorSide == ChessColor.WHITE,
-                onClick = { viewModel.setEditorSide(ChessColor.WHITE) },
-                label = { Text(s.white) }
-            )
-            FilterChip(
-                selected = state.editorSide == ChessColor.BLACK,
-                onClick = { viewModel.setEditorSide(ChessColor.BLACK) },
-                label = { Text(s.black) }
-            )
-            OutlinedButton(onClick = { viewModel.setEditorPreset(clear = false) }) { Text(s.standardSetup, fontSize = 12.sp) }
-            OutlinedButton(onClick = { viewModel.setEditorPreset(clear = true) }) { Text(s.clearBoard, fontSize = 12.sp) }
-            OutlinedButton(onClick = { viewModel.toggleFlip() }) { Text(s.flip, fontSize = 12.sp) }
-        }
+            // Action row: Clear Board (kept!), Standard Setup, Flip
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { viewModel.setEditorPreset(clear = true) },
+                    modifier = Modifier.weight(1f)
+                ) { Text(s.clearBoard, fontSize = 12.sp, maxLines = 1) }
+                OutlinedButton(
+                    onClick = { viewModel.setEditorPreset(clear = false) },
+                    modifier = Modifier.weight(1f)
+                ) { Text(s.standardSetup, fontSize = 12.sp, maxLines = 1) }
+                OutlinedButton(
+                    onClick = { viewModel.toggleFlip() },
+                    modifier = Modifier.weight(1f)
+                ) { Text(s.flip, fontSize = 12.sp, maxLines = 1) }
+            }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.castlingRights, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            Checkbox(checked = state.editorWK, onCheckedChange = { viewModel.setEditorCastling(wk = it) }); Text("K", fontSize = 12.sp)
-            Checkbox(checked = state.editorWQ, onCheckedChange = { viewModel.setEditorCastling(wq = it) }); Text("Q", fontSize = 12.sp)
-            Checkbox(checked = state.editorBK, onCheckedChange = { viewModel.setEditorCastling(bk = it) }); Text("k", fontSize = 12.sp)
-            Checkbox(checked = state.editorBQ, onCheckedChange = { viewModel.setEditorCastling(bq = it) }); Text("q", fontSize = 12.sp)
-        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = state.editorSide == ChessColor.WHITE,
+                        onClick = { viewModel.setEditorSide(ChessColor.WHITE) },
+                        label = { Text(s.white, fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = state.editorSide == ChessColor.BLACK,
+                        onClick = { viewModel.setEditorSide(ChessColor.BLACK) },
+                        label = { Text(s.black, fontSize = 12.sp) }
+                    )
+                }
+            }
 
-        OutlinedTextField(
-            value = state.editorFenText,
-            onValueChange = { viewModel.applyEditorFenText(it) },
-            label = { Text("FEN") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { clipboard.setText(AnnotatedString(state.editorFenText)) }) { Text(s.copyFen) }
-            OutlinedButton(onClick = { clipboard.getText()?.text?.let { viewModel.applyEditorFenText(it) } }) { Text(s.pasteFen) }
-            Button(
-                enabled = state.editorValidation.isValid,
-                onClick = { onAnalyzeFen(state.editorFenText) }
-            ) { Text(s.modeLiveAnalysis) }
-            Button(
-                enabled = state.editorValidation.isValid,
-                onClick = { onPlayFen(state.editorFenText) }
-            ) { Text(s.continueVsAi) }
-            OutlinedButton(
-                enabled = state.editorValidation.isValid,
-                onClick = { onSearchFen(state.editorFenText) }
-            ) { Text(s.searchFenHistory) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(s.castlingRights, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Checkbox(checked = state.editorWK, onCheckedChange = { viewModel.setEditorCastling(wk = it) }); Text("K", fontSize = 12.sp)
+                Checkbox(checked = state.editorWQ, onCheckedChange = { viewModel.setEditorCastling(wq = it) }); Text("Q", fontSize = 12.sp)
+                Checkbox(checked = state.editorBK, onCheckedChange = { viewModel.setEditorCastling(bk = it) }); Text("k", fontSize = 12.sp)
+                Checkbox(checked = state.editorBQ, onCheckedChange = { viewModel.setEditorCastling(bq = it) }); Text("q", fontSize = 12.sp)
+            }
+
+            OutlinedTextField(
+                value = state.editorFenText,
+                onValueChange = { viewModel.applyEditorFenText(it) },
+                label = { Text("FEN") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(state.editorFenText)) }) { Text(s.copyFen) }
+                OutlinedButton(onClick = { clipboard.getText()?.text?.let { viewModel.applyEditorFenText(it) } }) { Text(s.pasteFen) }
+                Button(
+                    enabled = state.editorValidation.isValid,
+                    onClick = { onAnalyzeFen(state.editorFenText) }
+                ) { Text(s.modeLiveAnalysis) }
+                Button(
+                    enabled = state.editorValidation.isValid,
+                    onClick = { onPlayFen(state.editorFenText) }
+                ) { Text(s.continueVsAi) }
+                OutlinedButton(
+                    enabled = state.editorValidation.isValid,
+                    onClick = { onSearchFen(state.editorFenText) }
+                ) { Text(s.searchFenHistory) }
+            }
         }
     }
 }

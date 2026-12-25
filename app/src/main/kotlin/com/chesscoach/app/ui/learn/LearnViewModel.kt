@@ -21,6 +21,9 @@ import com.chesscoach.core.fsrs.FsrsRating
 import com.chesscoach.core.fsrs.FsrsScheduler
 import com.chesscoach.core.fsrs.FsrsState
 import com.chesscoach.core.opening.EcoEntry
+import com.chesscoach.core.review.MoveQuality
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +37,9 @@ data class LearnUiState(
     val lessonProgress: Map<String, LessonProgressEntity> = emptyMap(),
     val activeLesson: Lesson? = null,
     val activeExerciseIdx: Int = 0,
+    val lessonPosition: Position? = null,
+    val lessonLastMove: Move? = null,
+    val lessonLastMoveQuality: MoveQuality? = null,
     val lessonFeedbackCorrect: Boolean? = null,
     val lessonShowHint: Boolean = false,
     val guides: List<OpeningGuide> = emptyList(),
@@ -52,6 +58,9 @@ data class LearnUiState(
     val masteredCount: Int = 0,
     val reviewingFsrs: Boolean = false,
     val fsrsCardIndex: Int = 0,
+    val fsrsPosition: Position? = null,
+    val fsrsLastMove: Move? = null,
+    val fsrsLastMoveQuality: MoveQuality? = null,
     val fsrsWrongAttempts: Int = 0,
     val fsrsUsedHint: Boolean = false,
     val fsrsCardSolved: Boolean = false,
@@ -67,6 +76,8 @@ class LearnViewModel(
 
     private val _state = MutableStateFlow(LearnUiState())
     val state: StateFlow<LearnUiState> = _state.asStateFlow()
+
+    private var exerciseAnimJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -84,7 +95,13 @@ class LearnViewModel(
         val today = LocalDate.now().toEpochDay()
         viewModelScope.launch {
             fsrsDao.observeDueCards(today).collect { cards ->
-                _state.update { it.copy(dueCards = cards) }
+                _state.update { st ->
+                    val nextCard = cards.getOrNull(st.fsrsCardIndex)
+                    val nextPos = if (st.reviewingFsrs && !st.fsrsCardSolved && st.fsrsPosition == null && nextCard != null) {
+                        runCatching { FenCodec.parse(nextCard.fen) }.getOrNull()
+                    } else st.fsrsPosition
+                    st.copy(dueCards = cards, fsrsPosition = nextPos)
+                }
             }
         }
         viewModelScope.launch {
@@ -95,36 +112,69 @@ class LearnViewModel(
     }
 
     fun selectTab(tab: Int) {
+        exerciseAnimJob?.cancel()
         _state.update {
             it.copy(
                 selectedTab = tab,
                 activeLesson = null,
+                lessonPosition = null,
+                lessonLastMove = null,
+                lessonLastMoveQuality = null,
                 activeGuide = null,
                 activeTrap = null,
-                reviewingFsrs = false
+                reviewingFsrs = false,
+                fsrsPosition = null,
+                fsrsLastMove = null,
+                fsrsLastMoveQuality = null
             )
         }
     }
 
     // --- Lessons ---
     fun openLesson(lesson: Lesson) {
+        exerciseAnimJob?.cancel()
+        val firstEx = lesson.exercises.firstOrNull()
+        val startPos = firstEx?.let { runCatching { FenCodec.parse(it.fen) }.getOrNull() }
         _state.update {
-            it.copy(activeLesson = lesson, activeExerciseIdx = 0, lessonFeedbackCorrect = null, lessonShowHint = false)
+            it.copy(
+                activeLesson = lesson,
+                activeExerciseIdx = 0,
+                lessonPosition = startPos,
+                lessonLastMove = null,
+                lessonLastMoveQuality = null,
+                lessonFeedbackCorrect = null,
+                lessonShowHint = false
+            )
         }
     }
 
-    fun closeLesson() = _state.update { it.copy(activeLesson = null) }
+    fun closeLesson() {
+        exerciseAnimJob?.cancel()
+        _state.update {
+            it.copy(activeLesson = null, lessonPosition = null, lessonLastMove = null, lessonLastMoveQuality = null)
+        }
+    }
 
     fun showLessonHint() = _state.update { it.copy(lessonShowHint = true) }
 
     fun submitLessonMove(move: Move) {
         val lesson = _state.value.activeLesson ?: return
         val ex = lesson.exercises.getOrNull(_state.value.activeExerciseIdx) ?: return
-        val pos = FenCodec.parse(ex.fen)
-        val uci = MoveGenerator.toUci(move, pos.variant)
+        exerciseAnimJob?.cancel()
+        val basePos = FenCodec.parse(ex.fen)
+        val afterPos = MoveGenerator.applyMove(basePos, move)
+        val uci = MoveGenerator.toUci(move, basePos.variant)
         val ok = uci in ex.acceptedMovesUci
-        _state.update { it.copy(lessonFeedbackCorrect = ok) }
+
         if (ok) {
+            _state.update {
+                it.copy(
+                    lessonPosition = afterPos,
+                    lessonLastMove = move,
+                    lessonLastMoveQuality = MoveQuality.BEST,
+                    lessonFeedbackCorrect = true
+                )
+            }
             val doneCount = (_state.value.activeExerciseIdx + 1).coerceAtMost(lesson.exercises.size)
             viewModelScope.launch {
                 val existing = _state.value.lessonProgress[lesson.id]?.completedExercises ?: 0
@@ -138,16 +188,52 @@ class LearnViewModel(
                     )
                 )
             }
+        } else {
+            // Animate attempted wrong move, hold briefly with red badge, then smoothly glide back.
+            _state.update {
+                it.copy(
+                    lessonPosition = afterPos,
+                    lessonLastMove = move,
+                    lessonLastMoveQuality = MoveQuality.BLUNDER,
+                    lessonFeedbackCorrect = false
+                )
+            }
+            exerciseAnimJob = viewModelScope.launch {
+                delay(380)
+                val returnMove = if (basePos.pieceAt(move.from) != null) Move(move.to, move.from) else null
+                _state.update {
+                    it.copy(
+                        lessonPosition = basePos,
+                        lessonLastMove = returnMove,
+                        lessonLastMoveQuality = null
+                    )
+                }
+                delay(230)
+                _state.update { it.copy(lessonLastMove = null) }
+            }
         }
     }
 
     fun nextLessonExercise() {
+        exerciseAnimJob?.cancel()
         val lesson = _state.value.activeLesson ?: return
         val nextIdx = _state.value.activeExerciseIdx + 1
         if (nextIdx < lesson.exercises.size) {
-            _state.update { it.copy(activeExerciseIdx = nextIdx, lessonFeedbackCorrect = null, lessonShowHint = false) }
+            val nextPos = runCatching { FenCodec.parse(lesson.exercises[nextIdx].fen) }.getOrNull()
+            _state.update {
+                it.copy(
+                    activeExerciseIdx = nextIdx,
+                    lessonPosition = nextPos,
+                    lessonLastMove = null,
+                    lessonLastMoveQuality = null,
+                    lessonFeedbackCorrect = null,
+                    lessonShowHint = false
+                )
+            }
         } else {
-            _state.update { it.copy(activeLesson = null) }
+            _state.update {
+                it.copy(activeLesson = null, lessonPosition = null, lessonLastMove = null, lessonLastMoveQuality = null)
+            }
         }
     }
 
@@ -241,11 +327,16 @@ class LearnViewModel(
 
     // --- FSRS Queue ---
     fun startFsrsReview() {
-        if (_state.value.dueCards.isEmpty()) return
+        exerciseAnimJob?.cancel()
+        val firstCard = _state.value.dueCards.firstOrNull() ?: return
+        val startPos = runCatching { FenCodec.parse(firstCard.fen) }.getOrNull()
         _state.update {
             it.copy(
                 reviewingFsrs = true,
                 fsrsCardIndex = 0,
+                fsrsPosition = startPos,
+                fsrsLastMove = null,
+                fsrsLastMoveQuality = null,
                 fsrsWrongAttempts = 0,
                 fsrsUsedHint = false,
                 fsrsCardSolved = false,
@@ -254,24 +345,59 @@ class LearnViewModel(
         }
     }
 
-    fun closeFsrsReview() = _state.update { it.copy(reviewingFsrs = false) }
+    fun closeFsrsReview() {
+        exerciseAnimJob?.cancel()
+        _state.update {
+            it.copy(reviewingFsrs = false, fsrsPosition = null, fsrsLastMove = null, fsrsLastMoveQuality = null)
+        }
+    }
 
     fun revealFsrsHint() = _state.update { it.copy(fsrsUsedHint = true) }
 
     fun submitFsrsMove(move: Move) {
         val st = _state.value
         val card = st.dueCards.getOrNull(st.fsrsCardIndex) ?: return
-        val pos = runCatching { FenCodec.parse(card.fen) }.getOrNull() ?: return
-        val uci = MoveGenerator.toUci(move, pos.variant)
+        exerciseAnimJob?.cancel()
+        val basePos = runCatching { FenCodec.parse(card.fen) }.getOrNull() ?: return
+        val afterPos = MoveGenerator.applyMove(basePos, move)
+        val uci = MoveGenerator.toUci(move, basePos.variant)
         val expectedFirst = card.expectedMovesUci.split(',').firstOrNull()?.trim().orEmpty()
         if (uci == expectedFirst) {
-            _state.update { it.copy(fsrsCardSolved = true) }
+            _state.update {
+                it.copy(
+                    fsrsPosition = afterPos,
+                    fsrsLastMove = move,
+                    fsrsLastMoveQuality = MoveQuality.BEST,
+                    fsrsCardSolved = true
+                )
+            }
         } else {
-            _state.update { it.copy(fsrsWrongAttempts = it.fsrsWrongAttempts + 1) }
+            _state.update {
+                it.copy(
+                    fsrsPosition = afterPos,
+                    fsrsLastMove = move,
+                    fsrsLastMoveQuality = MoveQuality.BLUNDER,
+                    fsrsWrongAttempts = it.fsrsWrongAttempts + 1
+                )
+            }
+            exerciseAnimJob = viewModelScope.launch {
+                delay(380)
+                val returnMove = if (basePos.pieceAt(move.from) != null) Move(move.to, move.from) else null
+                _state.update {
+                    it.copy(
+                        fsrsPosition = basePos,
+                        fsrsLastMove = returnMove,
+                        fsrsLastMoveQuality = null
+                    )
+                }
+                delay(230)
+                _state.update { it.copy(fsrsLastMove = null) }
+            }
         }
     }
 
     fun gradeCurrentFsrsCard(rating: FsrsRating) {
+        exerciseAnimJob?.cancel()
         val st = _state.value
         val card = st.dueCards.getOrNull(st.fsrsCardIndex) ?: return
         val today = LocalDate.now().toEpochDay()
@@ -301,6 +427,9 @@ class LearnViewModel(
         _state.update {
             it.copy(
                 fsrsCardIndex = 0, // observed dueCards flow will drop graded card automatically
+                fsrsPosition = null,
+                fsrsLastMove = null,
+                fsrsLastMoveQuality = null,
                 fsrsWrongAttempts = 0,
                 fsrsUsedHint = false,
                 fsrsCardSolved = false,

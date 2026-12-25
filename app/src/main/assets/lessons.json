@@ -2,8 +2,8 @@
   {
     "id": "lesson_center_control",
     "chapter": 1,
-    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc",
-    "chapterEn": "Chapter 1: Opening Principles",
+    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc (Nhập môn)",
+    "chapterEn": "Chapter 1: Opening Principles (Beginner)",
     "titleVi": "Kiểm soát Trung tâm",
     "titleEn": "Control the Center",
     "summaryVi": "Học cách đưa tốt e4/d4 chiếm lĩnh 4 ô trung tâm quan trọng nhất.",
@@ -28,14 +28,24 @@
         "hintEn": "Bring out your kingside Knight to its most active square.",
         "explanationVi": "Chính xác! Nf3 phát triển có nhịp (tempo), buộc Đen phải bảo vệ tốt e5.",
         "explanationEn": "Exact! Nf3 develops with tempo, forcing Black to defend e5."
+      },
+      {
+        "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+        "promptVi": "Chuẩn bị đánh chiếm toàn bộ trung tâm bằng nước d4 trong Khai cuộc Ý.",
+        "promptEn": "Prepare the central break d4 in the Italian Game.",
+        "acceptedMovesUci": ["c2c3", "e1g1", "d2d3"],
+        "hintVi": "Đẩy tốt c3 để nâng đỡ cho nước d4 tiếp theo.",
+        "hintEn": "Play c3 to support the upcoming d4 pawn push.",
+        "explanationVi": "Rất tốt! c3 mở đường phản kích trung tâm d4 đầy mạnh mẽ.",
+        "explanationEn": "Nice! c3 prepares a powerful central d4 strike."
       }
     ]
   },
   {
     "id": "lesson_development",
     "chapter": 1,
-    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc",
-    "chapterEn": "Chapter 1: Opening Principles",
+    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc (Nhập môn)",
+    "chapterEn": "Chapter 1: Opening Principles (Beginner)",
     "titleVi": "Phát triển Quân Nhanh",
     "titleEn": "Rapid Piece Development",
     "summaryVi": "Đưa Mã và Tượng ra trận trước khi di chuyển Hậu sớm.",
@@ -50,18 +60,28 @@
         "hintEn": "Move the f1 Bishop to c4 or b5.",
         "explanationVi": "Tuyệt vời! Cả Khai cuộc Ý (Bc4) và Tây Ban Nha (Bb5) đều đặt Tượng ở vị trí rất mạnh.",
         "explanationEn": "Excellent! Both the Italian (Bc4) and Ruy Lopez (Bb5) put the Bishop on a great square."
+      },
+      {
+        "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R w KQkq - 1 5",
+        "promptVi": "Tiếp tục đưa quân nhẹ chưa hoạt động ở cánh Hậu ra trận.",
+        "promptEn": "Continue developing your queenside minor pieces.",
+        "acceptedMovesUci": ["b1c3", "e1g1"],
+        "hintVi": "Phát triển Mã b1 lên c3 hoặc nhập thành.",
+        "hintEn": "Develop the b1 Knight to c3 or castle.",
+        "explanationVi": "Đúng rồi! Đội hình phối hợp nhịp nhàng luôn thắng thế trước việc tấn công lẻ tẻ.",
+        "explanationEn": "Right! Harmonious development always beats premature solo attacks."
       }
     ]
   },
   {
     "id": "lesson_king_safety",
     "chapter": 1,
-    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc",
-    "chapterEn": "Chapter 1: Opening Principles",
-    "titleVi": "An toàn Vua & Nhập thành",
-    "titleEn": "King Safety & Castling",
-    "summaryVi": "Nhập thành sớm để đưa Vua vào góc an toàn và kết nối Xe.",
-    "summaryEn": "Castle early to tuck your King away and bring your Rook into the game.",
+    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc (Nhập môn)",
+    "chapterEn": "Chapter 1: Opening Principles (Beginner)",
+    "titleVi": "An toàn Vua & Kết nối Xe",
+    "titleEn": "King Safety & Connecting Rooks",
+    "summaryVi": "Nhập thành sớm để bảo vệ Vua và nối thông hai Xe ở hàng cuối.",
+    "summaryEn": "Castle early to tuck your King away and connect both Rooks.",
     "exercises": [
       {
         "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
@@ -72,18 +92,28 @@
         "hintEn": "Castle kingside (O-O).",
         "explanationVi": "Chuẩn xác! Nhập thành vừa che chở cho Vua vừa đưa Xe f1 vào cuộc chơi.",
         "explanationEn": "Perfect! Castling secures the King and activates the Rook."
+      },
+      {
+        "fen": "r1b2rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NPBN2/PPP2PPP/R2Q1RK1 w - - 2 8",
+        "promptVi": "Vua đã an toàn. Hãy di chuyển Hậu để nối thông hai Xe Trắng!",
+        "promptEn": "Your King is safe. Lift the Queen to connect your Rooks!",
+        "acceptedMovesUci": ["d1d2", "d1e2"],
+        "hintVi": "Đưa Hậu d1 lên d2 hoặc e2.",
+        "hintEn": "Move the d1 Queen to d2 or e2.",
+        "explanationVi": "Tuyệt vời! Khi hai Xe kết nối nhau, bạn đã hoàn tất giai đoạn khai cuộc.",
+        "explanationEn": "Great! Connecting your Rooks signals the completion of your opening."
       }
     ]
   },
   {
     "id": "lesson_no_twice",
     "chapter": 1,
-    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc",
-    "chapterEn": "Chapter 1: Opening Principles",
-    "titleVi": "Tránh Đi Lặp Quân Trong Khai Cuộc",
-    "titleEn": "Don't Move Pieces Twice",
-    "summaryVi": "Ưu tiên đưa quân chưa hoạt động ra trận thay vì đi lại cùng một quân.",
-    "summaryEn": "Bring new pieces into play instead of repeatedly moving an already developed one.",
+    "chapterVi": "Chương 1: Nguyên tắc Khai cuộc (Nhập môn)",
+    "chapterEn": "Chapter 1: Opening Principles (Beginner)",
+    "titleVi": "Tránh Đi Lặp & Trừng Phạt Hậu Sớm",
+    "titleEn": "No Double Moves & Punish Early Queen",
+    "summaryVi": "Ưu tiên phát triển quân mới và tận dụng đối thủ đưa Hậu ra quá sớm.",
+    "summaryEn": "Bring new pieces out and gain tempo against early Queen raids.",
     "exercises": [
       {
         "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
@@ -94,14 +124,24 @@
         "hintEn": "Try Nc3, O-O, or d3 to free your c1 Bishop.",
         "explanationVi": "Rất tốt! Bạn đang phối hợp toàn bộ đội hình thay vì đánh lẻ một quân.",
         "explanationEn": "Well done! Harmonious teamwork beats moving one piece alone."
+      },
+      {
+        "fen": "rnb1kbnr/pppp1ppp/8/4p3/4P2q/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 3",
+        "promptVi": "Đen vừa đưa Hậu ra quá sớm (Qh4). Hãy phát triển Mã tấn công Hậu với nhịp!",
+        "promptEn": "Black brought the Queen out too early (Qh4). Develop a Knight attacking it!",
+        "acceptedMovesUci": ["g1f3"],
+        "hintVi": "Đưa Mã g1 lên ô f3 để đuổi Hậu Đen.",
+        "hintEn": "Develop the g1 Knight to f3 to kick the Queen.",
+        "explanationVi": "Chuẩn xác! Nf3 vừa phát triển quân, vừa ép Hậu Đen phải tốn thêm một nước chạy.",
+        "explanationEn": "Spot on! Nf3 develops while forcing the Black Queen to waste a tempo."
       }
     ]
   },
   {
     "id": "lesson_fork",
     "chapter": 2,
-    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi",
-    "chapterEn": "Chapter 2: Core Tactical Motifs",
+    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi (Cơ bản)",
+    "chapterEn": "Chapter 2: Core Tactical Motifs (Foundations)",
     "titleVi": "Chĩa Đôi (Fork)",
     "titleEn": "The Fork",
     "summaryVi": "Tấn công đồng thời hai quân giá trị cao bằng một nước đi duy nhất.",
@@ -132,8 +172,8 @@
   {
     "id": "lesson_pin",
     "chapter": 2,
-    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi",
-    "chapterEn": "Chapter 2: Core Tactical Motifs",
+    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi (Cơ bản)",
+    "chapterEn": "Chapter 2: Core Tactical Motifs (Foundations)",
     "titleVi": "Đòn Ghim (Pin)",
     "titleEn": "The Pin",
     "summaryVi": "Khóa chặt một quân đối phương trước Vua hoặc Hậu để giành lợi thế.",
@@ -148,14 +188,24 @@
         "hintEn": "Slide the Rook to the e-file.",
         "explanationVi": "Tuyệt vời! Mã e6 bị ghim tuyệt đối, không thể rời khỏi cột e.",
         "explanationEn": "Great! The e6 Knight is absolutely pinned to the King."
+      },
+      {
+        "fen": "4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1",
+        "promptVi": "Dùng Tượng f1 ghim chặt Mã c6 vào Vua e8!",
+        "promptEn": "Use your f1 Bishop to pin the c6 Knight to the King on e8!",
+        "acceptedMovesUci": ["f1b5"],
+        "hintVi": "Đưa Tượng theo đường chéo tới ô b5.",
+        "hintEn": "Slide the Bishop diagonally to b5.",
+        "explanationVi": "Chuẩn xác! Đường chéo b5–e8 trói chặt Mã c6 trước mặt Vua.",
+        "explanationEn": "Exact! The b5–e8 diagonal pins the Knight straight to the King."
       }
     ]
   },
   {
     "id": "lesson_skewer",
     "chapter": 2,
-    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi",
-    "chapterEn": "Chapter 2: Core Tactical Motifs",
+    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi (Cơ bản)",
+    "chapterEn": "Chapter 2: Core Tactical Motifs (Foundations)",
     "titleVi": "Đòn Xiên (Skewer)",
     "titleEn": "The Skewer",
     "summaryVi": "Ép quân giá trị cao phải tránh đường để bắt quân phía sau.",
@@ -170,14 +220,24 @@
         "hintEn": "Lift the Rook to the 8th rank.",
         "explanationVi": "Chính xác! Ra8+ buộc Vua chạy và bạn ăn gọn Xe h8.",
         "explanationEn": "Exact! Ra8+ forces the King away and wins the h8 Rook."
+      },
+      {
+        "fen": "7r/8/8/4k3/8/8/8/2B1K3 w - - 0 1",
+        "promptVi": "Dùng Tượng chiếu xiên chéo Vua e5 để bắt Xe h8!",
+        "promptEn": "Use your Bishop to skewer the e5 King and win the h8 Rook!",
+        "acceptedMovesUci": ["c1b2"],
+        "hintVi": "Lùi Tượng xuống ô b2 để mở đường chéo b2–h8.",
+        "hintEn": "Step the Bishop to b2 on the long diagonal b2–h8.",
+        "explanationVi": "Quá hay! Bb2+ buộc Vua Đen tránh đường và bạn đoạt lấy Xe h8.",
+        "explanationEn": "Great! Bb2+ forces the King aside and wins the Rook on h8."
       }
     ]
   },
   {
     "id": "lesson_discovered",
     "chapter": 2,
-    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi",
-    "chapterEn": "Chapter 2: Core Tactical Motifs",
+    "chapterVi": "Chương 2: Đòn Chiến thuật Cốt lõi (Cơ bản)",
+    "chapterEn": "Chapter 2: Core Tactical Motifs (Foundations)",
     "titleVi": "Tấn Công Mở (Discovered Attack)",
     "titleEn": "Discovered Attack",
     "summaryVi": "Dịch chuyển một quân chắn đường để mở đòn tấn công chí mạng từ quân phía sau.",
@@ -192,14 +252,216 @@
         "hintEn": "Capture the Queen on b5 with your Bishop!",
         "explanationVi": "Tuyệt đỉnh! Bxb5+ vừa chiếu Vua bằng Xe e1 vừa bắt gọn Hậu!",
         "explanationEn": "Brilliant! Bxb5+ uncovers a check from Re1 while taking the Queen!"
+      },
+      {
+        "fen": "4k3/8/8/8/8/6n1/4N3/4R1K1 w - - 0 1",
+        "promptVi": "Dùng Mã e2 vừa mở đường chiếu từ Xe e1 vừa bắt gọn Mã g3!",
+        "promptEn": "Uncover a check from Re1 while capturing the g3 Knight!",
+        "acceptedMovesUci": ["e2g3"],
+        "hintVi": "Lấy Mã e2 ăn Mã g3.",
+        "hintEn": "Capture on g3 with the e2 Knight.",
+        "explanationVi": "Xuất sắc! Nxg3+ thắng nguyên một quân Mã nhờ đòn chiếu mở.",
+        "explanationEn": "Excellent! Nxg3+ wins a full Knight via discovered check."
+      }
+    ]
+  },
+  {
+    "id": "lesson_deflection",
+    "chapter": 3,
+    "chapterVi": "Chương 3: Chiến thuật Trung cấp (1200–1800)",
+    "chapterEn": "Chapter 3: Intermediate Tactics (1200–1800)",
+    "titleVi": "Đánh Lạc Hướng (Deflection)",
+    "titleEn": "Deflection",
+    "summaryVi": "Ép quân phòng thủ rời khỏi vị trí bảo vệ then chốt bằng một đòn thí quân bất ngờ.",
+    "summaryEn": "Lure a key defender away from its critical duty with a forcing sacrifice.",
+    "exercises": [
+      {
+        "fen": "3r2k1/5ppp/8/3q4/8/6P1/5P1P/3QR1K1 w - - 0 1",
+        "promptVi": "Xe d8 đang bảo vệ Hậu d5. Hãy thí Xe đánh lạc hướng để bắt Hậu!",
+        "promptEn": "Black's d8 Rook defends the d5 Queen. Deflect it to win the Queen!",
+        "acceptedMovesUci": ["e1e8"],
+        "hintVi": "Chiếu Re8+ buộc Xe d8 rời cột d!",
+        "hintEn": "Check with Re8+ to pull the Rook off the d-file!",
+        "explanationVi": "Tuyệt vời! 1. Re8+ Rxe8 2. Qxd5 giúp bạn thắng Hậu chỉ bằng một Xe.",
+        "explanationEn": "Brilliant! 1. Re8+ Rxe8 2. Qxd5 wins the Queen for a Rook."
+      },
+      {
+        "fen": "3r2k1/5ppp/1Q6/8/3q4/6P1/5P1P/4R1K1 w - - 0 1",
+        "promptVi": "Kéo Xe d8 khỏi hàng phòng thủ để Hậu b6 ăn gọn Hậu d4!",
+        "promptEn": "Pull the d8 Rook off duty so Qb6 can capture the d4 Queen!",
+        "acceptedMovesUci": ["e1e8"],
+        "hintVi": "Chiếu Re8+ ngay lúc này.",
+        "hintEn": "Play the forcing check Re8+.",
+        "explanationVi": "Chính xác! Sau 1. Re8+ Rxe8, Hậu d4 hoàn toàn mất bảo vệ và bị Qxd4.",
+        "explanationEn": "Exact! After 1. Re8+ Rxe8, the d4 Queen falls undefended to Qxd4."
+      }
+    ]
+  },
+  {
+    "id": "lesson_overloading",
+    "chapter": 3,
+    "chapterVi": "Chương 3: Chiến thuật Trung cấp (1200–1800)",
+    "chapterEn": "Chapter 3: Intermediate Tactics (1200–1800)",
+    "titleVi": "Quân Quá Tải (Overloading)",
+    "titleEn": "Overloading",
+    "summaryVi": "Tận dụng một quân đối phương đang phải gánh hai nhiệm vụ cùng lúc.",
+    "summaryEn": "Exploit an enemy piece forced to perform two defensive jobs at once.",
+    "exercises": [
+      {
+        "fen": "2r3k1/5ppp/8/8/2q5/6P1/5P1P/2R1R1K1 w - - 0 1",
+        "promptVi": "Xe c8 vừa phải canh Hậu c4 vừa phải chặn chiếu hết hàng cuối. Hãy khai thác ngay!",
+        "promptEn": "Black's c8 Rook guards both the c4 Queen and the back rank. Strike now!",
+        "acceptedMovesUci": ["c1c4"],
+        "hintVi": "Lấy Xe c1 ăn thẳng Hậu c4.",
+        "hintEn": "Capture the Queen on c4 with your Rook.",
+        "explanationVi": "Đẹp mắt! Nếu Đen chơi 1...Rxc4 thì 2. Re8# chiếu hết ngay lập tức!",
+        "explanationEn": "Clinical! If Black recaptures 1...Rxc4, 2. Re8# is checkmate!"
+      },
+      {
+        "fen": "4r1k1/4qppp/8/8/8/6P1/3Q1P1P/4R1K1 w - - 0 1",
+        "promptVi": "Xe e8 vừa giữ Hậu e7 vừa giữ hàng ngang 8. Tìm nước thắng lớn!",
+        "promptEn": "Black's e8 Rook defends both Qe7 and the 8th rank. Find the killer blow!",
+        "acceptedMovesUci": ["e1e7"],
+        "hintVi": "Chém thẳng Hậu e7 bằng Xe e1.",
+        "hintEn": "Capture the e7 Queen with your Rook.",
+        "explanationVi": "Tuyệt đỉnh! Nếu Đen lấy lại 1...Rxe7, 2. Qd8+ Re8 3. Qxe8# chiếu hết!",
+        "explanationEn": "Awesome! After 1...Rxe7, 2. Qd8+ Re8 3. Qxe8# finishes the game!"
+      }
+    ]
+  },
+  {
+    "id": "lesson_double_check",
+    "chapter": 3,
+    "chapterVi": "Chương 3: Chiến thuật Trung cấp (1200–1800)",
+    "chapterEn": "Chapter 3: Intermediate Tactics (1200–1800)",
+    "titleVi": "Chiếu Kép (Double Check)",
+    "titleEn": "Double Check",
+    "summaryVi": "Đòn chiếu mạnh nhất cờ vua: buộc Vua đối phương phải chạy, không thể ăn hay chắn.",
+    "summaryEn": "The deadliest check in chess: the enemy King must move — no captures or blocks.",
+    "exercises": [
+      {
+        "fen": "r3k3/8/4N3/8/8/8/8/4R1K1 w - - 0 1",
+        "promptVi": "Tung đòn chiếu kép từ Mã và Xe để thắng gọn Xe a8!",
+        "promptEn": "Deliver a double check with Knight and Rook to win the a8 Rook!",
+        "acceptedMovesUci": ["e6c7"],
+        "hintVi": "Nhảy Mã e6 tới c7 để vừa chiếu vừa mở chiếu từ Xe e1.",
+        "hintEn": "Jump the e6 Knight to c7 uncovering Re1+.",
+        "explanationVi": "Chính xác! Nc7++ là chiếu kép, buộc Vua chạy rồi bạn ăn Xe a8.",
+        "explanationEn": "Exact! Nc7++ forces the King to move and wins the Rook on a8."
+      },
+      {
+        "fen": "3q1k2/8/8/8/5N2/8/8/5R1K w - - 0 1",
+        "promptVi": "Dùng Mã f4 tung chiếu kép bắt gọn Hậu d8!",
+        "promptEn": "Use your f4 Knight for a devastating double check winning the d8 Queen!",
+        "acceptedMovesUci": ["f4e6"],
+        "hintVi": "Nhảy Mã lên ô e6 mở cột f cho Xe chiếu.",
+        "hintEn": "Jump the Knight to e6 to uncover the f1 Rook.",
+        "explanationVi": "Quá đã! Ne6++ chiếu kép vừa mở Xe f1 vừa chĩa thẳng vào Hậu d8!",
+        "explanationEn": "Brutal! Ne6++ double checks while attacking the Queen on d8!"
+      }
+    ]
+  },
+  {
+    "id": "lesson_removing_defender",
+    "chapter": 3,
+    "chapterVi": "Chương 3: Chiến thuật Trung cấp (1200–1800)",
+    "chapterEn": "Chapter 3: Intermediate Tactics (1200–1800)",
+    "titleVi": "Loại Bỏ Quân Phòng Thủ",
+    "titleEn": "Removing the Defender",
+    "summaryVi": "Tiêu diệt quân đang bảo vệ ô chiếu hết hoặc quân chủ lực của đối thủ.",
+    "summaryEn": "Eliminate the piece standing guard over a checkmate square or key target.",
+    "exercises": [
+      {
+        "fen": "r4rk1/5ppp/5n2/6B1/8/3B3Q/5PPP/6K1 w - - 0 1",
+        "promptVi": "Mã f6 đang chặn nước chiếu hết Qxh7#. Hãy loại bỏ nó ngay!",
+        "promptEn": "Black's f6 Knight stops Qxh7#. Eliminate the defender now!",
+        "acceptedMovesUci": ["g5f6"],
+        "hintVi": "Lấy Tượng g5 chém Mã f6.",
+        "hintEn": "Capture the f6 Knight with your Bishop.",
+        "explanationVi": "Đúng bài! Nếu Đen chơi 1...gxf6 thì 2. Qxh7# chiếu hết ngay lập tức!",
+        "explanationEn": "Textbook! If 1...gxf6, 2. Qxh7# delivers instant checkmate!"
+      },
+      {
+        "fen": "6k1/5ppp/2n5/1B2n3/8/8/5PPP/4R1K1 w - - 0 1",
+        "promptVi": "Mã c6 bảo vệ Mã e5 đang chắn hàng 8. Hãy loại bỏ Mã c6 để đe dọa chiếu hết!",
+        "promptEn": "The c6 Knight defends Ne5 guarding the back rank. Take it off!",
+        "acceptedMovesUci": ["b5c6"],
+        "hintVi": "Lấy Tượng b5 ăn Mã c6.",
+        "hintEn": "Capture the Knight on c6 with your Bishop.",
+        "explanationVi": "Xuất sắc! Nếu 1...Nxc6 thì 2. Re8# chiếu hết hàng cuối!",
+        "explanationEn": "Sharp! If 1...Nxc6, 2. Re8# delivers back-rank mate!"
+      }
+    ]
+  },
+  {
+    "id": "lesson_outpost",
+    "chapter": 4,
+    "chapterVi": "Chương 4: Chiến lược Trung cuộc (Nâng cao)",
+    "chapterEn": "Chapter 4: Middlegame Strategy (Advanced)",
+    "titleVi": "Ô Tiền Đồn (Outpost)",
+    "titleEn": "Knight Outposts",
+    "summaryVi": "Đặt Mã vào ô trung tâm mà không tốt nào của đối phương có thể đuổi đi.",
+    "summaryEn": "Plant a Knight on a central hole that no enemy pawn can ever attack.",
+    "exercises": [
+      {
+        "fen": "r2q1rk1/pp3ppp/2np4/4p3/4P3/2N5/PP3PPP/R2Q1RK1 w - - 0 1",
+        "promptVi": "Ô d5 là lỗ hổng vĩnh viễn trong trại Đen. Hãy chiếm đóng ngay bằng Mã!",
+        "promptEn": "The d5 square is a permanent hole. Plant your Knight there!",
+        "acceptedMovesUci": ["c3d5"],
+        "hintVi": "Nhảy Mã c3 lên ô d5.",
+        "hintEn": "Hop the c3 Knight straight into d5.",
+        "explanationVi": "Tuyệt vời! Mã d5 không bao giờ bị tốt Đen đuổi đi và thống trị cả bàn cờ.",
+        "explanationEn": "Superb! Your d5 Knight can never be kicked by a pawn and dominates the board."
+      },
+      {
+        "fen": "r2q1rk1/pp2b1pp/2n1p3/3p1p2/3P4/2P2N2/PP1B1PPP/R2Q1RK1 w - - 0 1",
+        "promptVi": "Tốt Đen đã đứng ở d5 và f5 để lộ ô e5. Hãy chiếm ô tiền đồn e5!",
+        "promptEn": "Black's pawns on d5 and f5 leave e5 wide open. Occupy the outpost!",
+        "acceptedMovesUci": ["f3e5"],
+        "hintVi": "Đưa Mã f3 lên ô e5.",
+        "hintEn": "Leap your f3 Knight onto e5.",
+        "explanationVi": "Chuẩn mực thế trận! Mã e5 gây sức ép lớn và mở đường tấn công cánh Vua.",
+        "explanationEn": "Positional mastery! The e5 Knight anchors your whole middlegame plan."
+      }
+    ]
+  },
+  {
+    "id": "lesson_open_file",
+    "chapter": 4,
+    "chapterVi": "Chương 4: Chiến lược Trung cuộc (Nâng cao)",
+    "chapterEn": "Chapter 4: Middlegame Strategy (Advanced)",
+    "titleVi": "Chiếm & Nhân Đôi Xe Cột Mở",
+    "titleEn": "Open Files & Doubling Rooks",
+    "summaryVi": "Đưa Xe làm chủ các cột không còn tốt để xâm nhập hàng ngang số 7/8.",
+    "summaryEn": "Put your Rooks on pawnless files to invade the 7th and 8th ranks.",
+    "exercises": [
+      {
+        "fen": "r4rk1/pp3ppp/2p5/8/8/2P5/PP3PPP/R4RK1 w - - 0 1",
+        "promptVi": "Cột d và e hoàn toàn mở. Hãy nhanh tay chiếm lĩnh một cột mở bằng Xe!",
+        "promptEn": "The d- and e-files are wide open. Claim an open file with a Rook!",
+        "acceptedMovesUci": ["a1d1", "f1d1", "a1e1", "f1e1"],
+        "hintVi": "Đưa Xe sang cột d hoặc cột e.",
+        "hintEn": "Slide a Rook to the d- or e-file.",
+        "explanationVi": "Rất tốt! Xe kiểm soát cột mở tạo ra áp lực xâm nhập dài hạn.",
+        "explanationEn": "Good! Controlling open files grants lasting initiative."
+      },
+      {
+        "fen": "2r3k1/pp3ppp/4p3/8/8/4P3/PPR2PPP/R5K1 w - - 0 1",
+        "promptVi": "Nhân đôi Xe trên cột mở c để chuẩn bị đột nhập hàng cuối!",
+        "promptEn": "Double your Rooks on the open c-file to dominate it!",
+        "acceptedMovesUci": ["a1c1"],
+        "hintVi": "Đưa Xe a1 sang ô c1 đứng sau Xe c2.",
+        "hintEn": "Move the a1 Rook to c1 behind Rc2.",
+        "explanationVi": "Tuyệt vời! Cặp Xe chồng nhau trên cột mở là vũ khí cực kỳ lợi hại.",
+        "explanationEn": "Excellent! Doubled Rooks on an open file overwhelm passive defenders."
       }
     ]
   },
   {
     "id": "lesson_queen_mate",
-    "chapter": 3,
-    "chapterVi": "Chương 3: Tàn cuộc & Chiếu hết",
-    "chapterEn": "Chapter 3: Essential Endgames",
+    "chapter": 5,
+    "chapterVi": "Chương 5: Tàn cuộc & Chiếu hết",
+    "chapterEn": "Chapter 5: Essential Endgames",
     "titleVi": "Chiếu hết bằng Hậu + Vua",
     "titleEn": "Queen & King Checkmate",
     "summaryVi": "Kết thúc ván cờ chính xác khi hơn Hậu bằng cách áp sát Vua đối phương.",
@@ -214,14 +476,24 @@
         "hintEn": "Bring the Queen to g7 or f8.",
         "explanationVi": "Xuất sắc! Vua Đen không còn ô thoát.",
         "explanationEn": "Checkmate! No escape squares remain."
+      },
+      {
+        "fen": "7k/8/5K2/8/8/8/6Q1/8 w - - 0 1",
+        "promptVi": "Đưa Hậu vào sát Vua Đen dưới sự bảo vệ của Vua f6 để chiếu hết!",
+        "promptEn": "Deliver the protected Queen checkmate next to the Black King!",
+        "acceptedMovesUci": ["g2g7"],
+        "hintVi": "Trượt Hậu lên ô g7.",
+        "hintEn": "Slide the Queen to g7.",
+        "explanationVi": "Chính xác! Qg7# được Vua f6 bảo vệ vững chắc.",
+        "explanationEn": "Exact! Qg7# is solidly defended by the King on f6."
       }
     ]
   },
   {
     "id": "lesson_rook_mate",
-    "chapter": 3,
-    "chapterVi": "Chương 3: Tàn cuộc & Chiếu hết",
-    "chapterEn": "Chapter 3: Essential Endgames",
+    "chapter": 5,
+    "chapterVi": "Chương 5: Tàn cuộc & Chiếu hết",
+    "chapterEn": "Chapter 5: Essential Endgames",
     "titleVi": "Chiếu hết bằng Xe + Vua",
     "titleEn": "Rook & King Checkmate",
     "summaryVi": "Dùng thế đối mặt của Vua kết hợp Xe quét hàng cuối.",
@@ -236,14 +508,24 @@
         "hintEn": "Send the Rook to the 8th rank.",
         "explanationVi": "Chính xác! Ra8# là mẫu chiếu hết cơ bản mọi kỳ thủ cần thuộc.",
         "explanationEn": "Exact! Ra8# is a foundational checkmate pattern."
+      },
+      {
+        "fen": "2k5/8/2K5/8/8/8/8/7R w - - 0 1",
+        "promptVi": "Vua đã đối mặt Vua Đen. Hãy tung đòn kết liễu hàng 8!",
+        "promptEn": "Your Kings are in opposition. Deliver the 8th-rank mate!",
+        "acceptedMovesUci": ["h1h8"],
+        "hintVi": "Đẩy Xe h1 thẳng lên h8.",
+        "hintEn": "Launch the Rook from h1 to h8.",
+        "explanationVi": "Tuyệt vời! Rh8# hoàn tất kỹ thuật chiếu hết bằng Xe kinh điển.",
+        "explanationEn": "Awesome! Rh8# completes the classic Rook endgame checkmate."
       }
     ]
   },
   {
     "id": "lesson_opposition",
-    "chapter": 3,
-    "chapterVi": "Chương 3: Tàn cuộc & Chiếu hết",
-    "chapterEn": "Chapter 3: Essential Endgames",
+    "chapter": 5,
+    "chapterVi": "Chương 5: Tàn cuộc & Chiếu hết",
+    "chapterEn": "Chapter 5: Essential Endgames",
     "titleVi": "Đối Vua & Phong Tốt",
     "titleEn": "Opposition & Pawn Promotion",
     "summaryVi": "Nắm giữ ô chủ chốt và tiến tốt phong Hậu.",
@@ -258,14 +540,24 @@
         "hintEn": "Keep your King on the 6th rank controlling the key squares.",
         "explanationVi": "Ghi nhớ: để thắng tàn cuộc Tốt, hãy đưa Vua đứng trước Tốt và giữ thế đối vua!",
         "explanationEn": "Remember: to win king-and-pawn endgames, lead with your King ahead of the pawn!"
+      },
+      {
+        "fen": "8/8/4k3/8/3K4/4P3/8/8 w - - 0 1",
+        "promptVi": "Chiếm thế đối Vua trực diện trên cột e để đẩy Vua Đen lùi lại!",
+        "promptEn": "Take direct opposition on the e-file to push Black's King back!",
+        "acceptedMovesUci": ["d4e4"],
+        "hintVi": "Bước Vua sang ô e4 đối diện Vua e6.",
+        "hintEn": "Step your King to e4 directly opposite Ke6.",
+        "explanationVi": "Đúng rồi! Ke4 giành thế đối Vua và kiểm soát đường tiến tốt.",
+        "explanationEn": "Right! Ke4 seizes opposition and forces Black to yield ground."
       }
     ]
   },
   {
     "id": "lesson_back_rank",
-    "chapter": 3,
-    "chapterVi": "Chương 3: Tàn cuộc & Chiếu hết",
-    "chapterEn": "Chapter 3: Essential Endgames",
+    "chapter": 5,
+    "chapterVi": "Chương 5: Tàn cuộc & Chiếu hết",
+    "chapterEn": "Chapter 5: Essential Endgames",
     "titleVi": "Chiếu hết Hàng Cuối (Back-Rank Mate)",
     "titleEn": "Back-Rank Checkmate",
     "summaryVi": "Khai thác hàng rào tốt nhốt chính Vua của đối thủ ở hàng 1/8.",
@@ -280,6 +572,16 @@
         "hintEn": "Launch the Rook to e8.",
         "explanationVi": "Tuyệt vời! Hãy luôn nhớ mở một 'cửa sổ' h6/g6 cho Vua tránh bị đòn này.",
         "explanationEn": "Nice! Always remember to create luft (h6/g6) to prevent this against yourself."
+      },
+      {
+        "fen": "4r1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1",
+        "promptVi": "Đổi vai sang quân Đen: trừng phạt Vua Trắng cũng bị kẹt ở hàng số 1!",
+        "promptEn": "Play as Black: punish White's trapped back-rank King!",
+        "acceptedMovesUci": ["e8e1"],
+        "hintVi": "Thả Xe e8 xuống thẳng ô e1.",
+        "hintEn": "Drop the e8 Rook straight to e1.",
+        "explanationVi": "Rất sắc! Khi phòng thủ, hãy luôn chú ý đe dọa hàng cuối từ cả hai phía.",
+        "explanationEn": "Sharp! Always stay alert for back-rank threats on both sides."
       }
     ]
   }

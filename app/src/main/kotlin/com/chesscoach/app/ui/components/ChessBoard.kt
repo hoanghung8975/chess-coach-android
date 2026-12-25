@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.chesscoach.app.ui.theme.paletteFor
@@ -81,12 +82,15 @@ fun ChessBoard(
     flipped: Boolean = false,
     interactive: Boolean = true,
     hapticsEnabled: Boolean = true,
+    cornerRadius: Dp = 0.dp,
+    editorMode: Boolean = false,
     lastMove: Move? = null,
     highlightSquares: Set<Square> = emptySet(),
     arrows: List<BoardArrow> = emptyList(),
     badge: SquareBadge? = null,
     onMove: (Move) -> Unit = {},
-    onSquareTap: ((Square) -> Unit)? = null
+    onSquareTap: ((Square) -> Unit)? = null,
+    onEditorDragMove: ((from: Square, to: Square?) -> Unit)? = null
 ) {
     val palette = paletteFor(boardTheme)
     val view = LocalView.current
@@ -120,6 +124,11 @@ fun ChessBoard(
     LaunchedEffect(position.zobristHash, lastMove) {
         if (!initialized) {
             initialized = true
+            return@LaunchedEffect
+        }
+        if (editorMode) {
+            animMove = null
+            animProgress.snapTo(1f)
             return@LaunchedEffect
         }
         if (suppressNextAnim) {
@@ -200,15 +209,18 @@ fun ChessBoard(
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(8.dp))
-    ) {
+    val boxModifier = if (!editorMode && cornerRadius > 0.dp) {
+        modifier.aspectRatio(1f).clip(RoundedCornerShape(cornerRadius))
+    } else {
+        modifier.aspectRatio(1f)
+    }
+
+    BoxWithConstraints(modifier = boxModifier) {
         val boardPx = constraints.maxWidth.toFloat()
         val sqSize = boardPx / 8f
 
         fun pointToSquare(offset: Offset): Square? {
+            if (offset.x < 0f || offset.y < 0f || offset.x >= boardPx || offset.y >= boardPx) return null
             val col = (offset.x / sqSize).toInt()
             val row = (offset.y / sqSize).toInt()
             if (col !in 0..7 || row !in 0..7) return null
@@ -231,20 +243,21 @@ fun ChessBoard(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(position, flipped, interactive, onSquareTap) {
+                .pointerInput(position, flipped, interactive, editorMode, onSquareTap) {
                     detectTapGestures { pos ->
                         pointToSquare(pos)?.let { trySelectOrMove(it) }
                     }
                 }
-                .pointerInput(position, flipped, interactive) {
-                    if (!interactive) return@pointerInput
+                .pointerInput(position, flipped, interactive, editorMode, onEditorDragMove) {
+                    if (!interactive && !editorMode) return@pointerInput
                     detectDragGestures(
                         onDragStart = { start ->
                             val sq = pointToSquare(start) ?: return@detectDragGestures
                             val piece = position.pieceAt(sq)
-                            if (piece != null && piece.color == position.sideToMove) {
+                            val canDrag = if (editorMode) piece != null else (piece != null && piece.color == position.sideToMove)
+                            if (canDrag) {
                                 dragOrigin = sq
-                                selectedSquare = sq
+                                if (!editorMode) selectedSquare = sq
                                 dragOffset = start
                             }
                         },
@@ -261,7 +274,15 @@ fun ChessBoard(
                             dragOffset = null
                             if (from != null && dropPos != null) {
                                 val to = pointToSquare(dropPos)
-                                if (to != null && to != from) {
+                                if (editorMode) {
+                                    if (to == null) {
+                                        if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onEditorDragMove?.invoke(from, null)
+                                    } else if (to != from) {
+                                        if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                        onEditorDragMove?.invoke(from, to)
+                                    }
+                                } else if (to != null && to != from) {
                                     val matches = legalMoves.filter {
                                         (it.from == from && it.to == to) ||
                                             (it.isCastle && it.from == from && it.castleRookFrom == to)
@@ -441,21 +462,48 @@ fun ChessBoard(
                 drawContext.canvas.nativeCanvas.drawText(label, center.x, textY, badgePaint)
             }
 
-            // 7. Dragged piece floating on top (shadow + enlarged + lifted above thumb)
+            // 7. Dragged piece floating on top (shadow + enlarged + lifted above thumb; delete halo in editorMode)
             if (dOrigin != null && dPos != null) {
+                val isDeletingOffBoard = editorMode && pointToSquare(dPos) == null
                 position.pieceAt(dOrigin)?.let { p ->
-                    val scaled = sqSize * 1.24f
-                    drawOval(
-                        color = Color(0x44000000),
-                        topLeft = Offset(dPos.x - sqSize * 0.34f, dPos.y - sqSize * 0.06f),
-                        size = Size(sqSize * 0.68f, sqSize * 0.20f)
-                    )
-                    drawChessPiece(
-                        p,
-                        Offset(dPos.x - scaled / 2f, dPos.y - scaled * 0.64f),
-                        scaled,
-                        pieceSet
-                    )
+                    val scaled = sqSize * if (isDeletingOffBoard) 1.05f else 1.24f
+                    val drawTopLeft = if (editorMode) {
+                        Offset(dPos.x - scaled / 2f, dPos.y - scaled / 2f)
+                    } else {
+                        Offset(dPos.x - scaled / 2f, dPos.y - scaled * 0.64f)
+                    }
+                    if (isDeletingOffBoard) {
+                        val center = Offset(dPos.x, dPos.y)
+                        drawCircle(
+                            color = Color(0x55EF4444),
+                            radius = scaled * 0.60f,
+                            center = center
+                        )
+                        drawCircle(
+                            color = Color(0xFFEF4444),
+                            radius = scaled * 0.60f,
+                            center = center,
+                            style = Stroke(width = 4f)
+                        )
+                    } else {
+                        drawOval(
+                            color = Color(0x44000000),
+                            topLeft = Offset(dPos.x - sqSize * 0.34f, dPos.y - sqSize * 0.06f),
+                            size = Size(sqSize * 0.68f, sqSize * 0.20f)
+                        )
+                    }
+                    drawChessPiece(p, drawTopLeft, scaled, pieceSet)
+                    if (isDeletingOffBoard) {
+                        val xCenter = Offset(dPos.x + scaled * 0.38f, dPos.y - scaled * 0.38f)
+                        val xr = sqSize * 0.20f
+                        drawCircle(color = Color.White, radius = xr + 2f, center = xCenter)
+                        drawCircle(color = Color(0xFFEF4444), radius = xr, center = xCenter)
+                        badgePaint.color = android.graphics.Color.WHITE
+                        badgePaint.textSize = xr * 1.25f
+                        val fm = badgePaint.fontMetrics
+                        val textY = xCenter.y - (fm.ascent + fm.descent) / 2f
+                        drawContext.canvas.nativeCanvas.drawText("✕", xCenter.x, textY, badgePaint)
+                    }
                 }
             }
         }

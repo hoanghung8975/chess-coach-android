@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
+import com.chesscoach.app.ui.components.SquareBadge
 import com.chesscoach.core.chess.FenCodec
 import com.chesscoach.core.chess.Move
 import com.chesscoach.core.chess.MoveGenerator
@@ -75,73 +76,96 @@ fun LearnScreen(
     val state by viewModel.state.collectAsState()
     val isVi = settings.language == AppLanguage.VI
 
-    // Sub-screen: Interactive Lesson
+    // Sub-screen: Interactive Lesson (edge-to-edge animated board!)
     state.activeLesson?.let { lesson ->
         val ex = lesson.exercises.getOrNull(state.activeExerciseIdx) ?: return@let
-        val pos = remember(ex.fen) { FenCodec.parse(ex.fen) }
-        val hintArrows = remember(state.lessonShowHint, ex) {
-            if (!state.lessonShowHint) emptyList() else {
-                val mv = MoveGenerator.fromUci(pos, ex.acceptedMovesUci.first())
+        val basePos = remember(ex.fen) { FenCodec.parse(ex.fen) }
+        val displayPos = state.lessonPosition ?: basePos
+        val hintArrows = remember(state.lessonShowHint, ex, state.lessonFeedbackCorrect) {
+            if (!state.lessonShowHint || state.lessonFeedbackCorrect == true) emptyList() else {
+                val mv = MoveGenerator.fromUci(basePos, ex.acceptedMovesUci.first())
                 if (mv != null) listOf(BoardArrow(mv.from, mv.to, Color(0xFF22C55E))) else emptyList()
             }
         }
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
                 IconButton(onClick = { viewModel.closeLesson() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.prev)
                 }
-                Text(
-                    if (isVi) lesson.titleVi else lesson.titleEn,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        if (isVi) lesson.titleVi else lesson.titleEn,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "${state.activeExerciseIdx + 1}/${lesson.exercises.size}",
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             Text(
-                "${state.activeExerciseIdx + 1}/${lesson.exercises.size}: ${if (isVi) ex.promptVi else ex.promptEn}",
-                style = MaterialTheme.typography.bodyMedium
+                if (isVi) ex.promptVi else ex.promptEn,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 12.dp)
             )
             ChessBoard(
-                position = pos,
+                position = displayPos,
                 boardTheme = settings.boardTheme,
                 pieceSet = settings.pieceSet,
                 hapticsEnabled = settings.hapticsEnabled,
+                flipped = basePos.sideToMove == com.chesscoach.core.chess.Color.BLACK,
+                lastMove = state.lessonLastMove,
                 arrows = hintArrows,
+                badge = state.lessonLastMove?.let { mv ->
+                    state.lessonLastMoveQuality?.let { SquareBadge(mv.to, it) }
+                },
                 interactive = state.lessonFeedbackCorrect != true,
                 onMove = { viewModel.submitLessonMove(it) },
                 modifier = Modifier.fillMaxWidth()
             )
-            if (state.lessonShowHint && state.lessonFeedbackCorrect != true) {
-                Text(if (isVi) ex.hintVi else ex.hintEn, color = MaterialTheme.colorScheme.secondary)
-            }
-            when (state.lessonFeedbackCorrect) {
-                true -> {
-                    Card(colors = CardDefaults.cardColors(containerColor = Color(0x3322C55E)), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("${s.correctMove} ${if (isVi) ex.explanationVi else ex.explanationEn}", color = Color(0xFF4ADE80))
-                            Button(onClick = { viewModel.nextLessonExercise() }) { Text(s.nextExercise) }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (state.lessonShowHint && state.lessonFeedbackCorrect != true) {
+                    Text(if (isVi) ex.hintVi else ex.hintEn, color = MaterialTheme.colorScheme.secondary, fontSize = 13.sp)
+                }
+                when (state.lessonFeedbackCorrect) {
+                    true -> {
+                        Card(colors = CardDefaults.cardColors(containerColor = Color(0x3322C55E)), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("${s.correctMove} ${if (isVi) ex.explanationVi else ex.explanationEn}", color = Color(0xFF4ADE80))
+                                Button(onClick = { viewModel.nextLessonExercise() }) { Text(s.nextExercise) }
+                            }
                         }
                     }
+                    false -> {
+                        Text(s.tryAgain, color = Color(0xFFF87171), fontWeight = FontWeight.Medium)
+                    }
+                    null -> Unit
                 }
-                false -> {
-                    Text(s.tryAgain, color = Color(0xFFF87171), fontWeight = FontWeight.Medium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { viewModel.showLessonHint() }) { Text(s.hint) }
+                    OutlinedButton(onClick = { onAnalyzeFen(ex.fen) }) { Text(s.analyzeNow) }
                 }
-                null -> Unit
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { viewModel.showLessonHint() }) { Text(s.hint) }
-                OutlinedButton(onClick = { onAnalyzeFen(ex.fen) }) { Text(s.analyzeNow) }
-            }
+            Spacer(Modifier.height(8.dp))
         }
         return
     }
 
-    // Sub-screen: Opening Guide Detail
+    // Sub-screen: Opening Guide Detail (edge-to-edge board)
     state.activeGuide?.let { guide ->
         val moves = viewModel.activeGuideMoves(guide, state.activeVariationId)
         val pos = viewModel.positionForGuide()
@@ -162,19 +186,17 @@ fun LearnScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { viewModel.closeGuide() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
-                    Column {
-                        Text("${guide.eco} • ${if (isVi) guide.nameVi else guide.nameEn}", fontWeight = FontWeight.Bold)
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+                IconButton(onClick = { viewModel.closeGuide() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
+                Text("${guide.eco} • ${if (isVi) guide.nameVi else guide.nameEn}", fontWeight = FontWeight.Bold)
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(horizontal = 12.dp)
+            ) {
                 FilterChip(
                     selected = state.activeVariationId == null,
                     onClick = { viewModel.selectVariation(null) },
@@ -196,37 +218,42 @@ fun LearnScreen(
                 interactive = false,
                 modifier = Modifier.fillMaxWidth()
             )
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
-                Text(curNote, modifier = Modifier.padding(12.dp))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                OutlinedButton(onClick = { viewModel.stepGuide(-1) }, enabled = state.guidePly > 0) { Text(s.prev) }
-                Text("${state.guidePly}/${moves.size}", modifier = Modifier.align(Alignment.CenterVertically))
-                Button(onClick = { viewModel.stepGuide(1) }, enabled = state.guidePly < moves.size) { Text(s.next) }
-            }
-            // Personal W/D/L stats
-            val st = state.guidePersonalStats
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(10.dp)) {
-                    Text(s.personalStats, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    if (st.total == 0) {
-                        Text(s.noGamesYet, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    } else {
-                        Text("${s.wins}: ${st.whiteWins}  •  ${s.draws}: ${st.draws}  •  ${s.losses}: ${st.blackWins}", fontSize = 13.sp)
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
+                    Text(curNote, modifier = Modifier.padding(12.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    OutlinedButton(onClick = { viewModel.stepGuide(-1) }, enabled = state.guidePly > 0) { Text(s.prev) }
+                    Text("${state.guidePly}/${moves.size}", modifier = Modifier.align(Alignment.CenterVertically))
+                    Button(onClick = { viewModel.stepGuide(1) }, enabled = state.guidePly < moves.size) { Text(s.next) }
+                }
+                val st = state.guidePersonalStats
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(10.dp)) {
+                        Text(s.personalStats, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        if (st.total == 0) {
+                            Text(s.noGamesYet, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else {
+                            Text("${s.wins}: ${st.whiteWins}  •  ${s.draws}: ${st.draws}  •  ${s.losses}: ${st.blackWins}", fontSize = 13.sp)
+                        }
                     }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { viewModel.addActiveGuideToFsrs() }) {
-                    Text(if (state.guideAddedToast) s.addedToFsrs else s.addToFsrs)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.addActiveGuideToFsrs() }) {
+                        Text(if (state.guideAddedToast) s.addedToFsrs else s.addToFsrs)
+                    }
+                    OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(pos)) }) { Text(s.analyzeNow) }
                 }
-                OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(pos)) }) { Text(s.analyzeNow) }
             }
+            Spacer(Modifier.height(8.dp))
         }
         return
     }
 
-    // Sub-screen: Opening Trap Viewer
+    // Sub-screen: Opening Trap Viewer (edge-to-edge board)
     state.activeTrap?.let { trap ->
         val extra = if (state.trapShowRefutation) trap.refutationMoves else trap.trapMoves
         val allMoves = trap.setupMovesUci + extra.map { it.uci }
@@ -249,15 +276,14 @@ fun LearnScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
                 IconButton(onClick = { viewModel.closeTrap() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                 Text(if (isVi) trap.nameVi else trap.nameEn, fontWeight = FontWeight.Bold)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 12.dp)) {
                 FilterChip(selected = !state.trapShowRefutation, onClick = { viewModel.toggleTrapMode(false) }, label = { Text(s.trapLine) })
                 FilterChip(selected = state.trapShowRefutation, onClick = { viewModel.toggleTrapMode(true) }, label = { Text(s.refutationLine) })
             }
@@ -270,46 +296,52 @@ fun LearnScreen(
                 interactive = false,
                 modifier = Modifier.fillMaxWidth()
             )
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
-                Text(note, modifier = Modifier.padding(12.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), modifier = Modifier.fillMaxWidth()) {
+                    Text(note, modifier = Modifier.padding(12.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    OutlinedButton(onClick = { viewModel.stepTrap(-1) }, enabled = state.trapPly > 0) { Text(s.prev) }
+                    Text("${state.trapPly}/${allMoves.size}", modifier = Modifier.align(Alignment.CenterVertically))
+                    Button(onClick = { viewModel.stepTrap(1) }, enabled = state.trapPly < allMoves.size) { Text(s.next) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.addTrapToFsrs(trap) }) { Text(s.addToFsrs) }
+                    OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(pos)) }) { Text(s.analyzeNow) }
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                OutlinedButton(onClick = { viewModel.stepTrap(-1) }, enabled = state.trapPly > 0) { Text(s.prev) }
-                Text("${state.trapPly}/${allMoves.size}", modifier = Modifier.align(Alignment.CenterVertically))
-                Button(onClick = { viewModel.stepTrap(1) }, enabled = state.trapPly < allMoves.size) { Text(s.next) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { viewModel.addTrapToFsrs(trap) }) { Text(s.addToFsrs) }
-                OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(pos)) }) { Text(s.analyzeNow) }
-            }
+            Spacer(Modifier.height(8.dp))
         }
         return
     }
 
-    // Sub-screen: FSRS Daily Review Queue
+    // Sub-screen: FSRS Daily Review Queue (edge-to-edge animated board)
     if (state.reviewingFsrs) {
         val card = state.dueCards.getOrNull(state.fsrsCardIndex)
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
                 IconButton(onClick = { viewModel.closeFsrsReview() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                 Text("${s.fsrsDueToday} (${state.dueCards.size})", fontWeight = FontWeight.Bold)
             }
             if (card == null) {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                     Text(s.noCardsDue, modifier = Modifier.padding(20.dp))
                 }
             } else {
-                val pos = remember(card.fen) { FenCodec.parse(card.fen) }
+                val basePos = remember(card.fen) { FenCodec.parse(card.fen) }
+                val displayPos = state.fsrsPosition ?: basePos
                 val expectedUci = card.expectedMovesUci.split(',').firstOrNull()?.trim().orEmpty()
-                val hintArrows = remember(state.fsrsUsedHint, card.cardId) {
-                    if (!state.fsrsUsedHint) emptyList() else {
-                        val mv = MoveGenerator.fromUci(pos, expectedUci)
+                val hintArrows = remember(state.fsrsUsedHint, card.cardId, state.fsrsCardSolved) {
+                    if (!state.fsrsUsedHint || state.fsrsCardSolved) emptyList() else {
+                        val mv = MoveGenerator.fromUci(basePos, expectedUci)
                         if (mv != null) listOf(BoardArrow(mv.from, mv.to, Color(0xFF22C55E))) else emptyList()
                     }
                 }
@@ -319,70 +351,83 @@ fun LearnScreen(
                     "GAME_MISTAKE" -> s.sourceGameMistake
                     else -> s.sourcePuzzleMiss
                 }
-                Text(
-                    sourceLabel,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-                Text(if (isVi) card.titleVi else card.titleEn, fontWeight = FontWeight.Bold)
+                Column(modifier = Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        sourceLabel,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                    Text(if (isVi) card.titleVi else card.titleEn, fontWeight = FontWeight.Bold)
+                }
                 ChessBoard(
-                    position = pos,
+                    position = displayPos,
                     boardTheme = settings.boardTheme,
                     pieceSet = settings.pieceSet,
-                    flipped = pos.sideToMove == com.chesscoach.core.chess.Color.BLACK,
+                    hapticsEnabled = settings.hapticsEnabled,
+                    flipped = basePos.sideToMove == com.chesscoach.core.chess.Color.BLACK,
+                    lastMove = state.fsrsLastMove,
                     arrows = hintArrows,
+                    badge = state.fsrsLastMove?.let { mv ->
+                        state.fsrsLastMoveQuality?.let { SquareBadge(mv.to, it) }
+                    },
                     interactive = !state.fsrsCardSolved,
                     onMove = { viewModel.submitFsrsMove(it) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (state.fsrsWrongAttempts > 0 && !state.fsrsCardSolved) {
-                    Text("${s.tryAgain} (${state.fsrsWrongAttempts})", color = Color(0xFFF87171))
-                }
-                if (!state.fsrsCardSolved) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.revealFsrsHint() }) { Text(s.hint) }
-                        OutlinedButton(onClick = { viewModel.gradeCurrentFsrsCard(FsrsRating.AGAIN) }) { Text(s.fsrsAgain) }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (state.fsrsWrongAttempts > 0 && !state.fsrsCardSolved) {
+                        Text("${s.tryAgain} (${state.fsrsWrongAttempts})", color = Color(0xFFF87171))
                     }
-                } else {
-                    Text(if (isVi) card.explanationVi else card.explanationEn, color = Color(0xFF4ADE80))
-                    val today = LocalDate.now().toEpochDay()
-                    val preview = FsrsScheduler.previewIntervals(
-                        FsrsCardState(
-                            stability = card.stability,
-                            difficulty = card.difficulty,
-                            reps = card.reps,
-                            lapses = card.lapses,
-                            state = runCatching { FsrsState.valueOf(card.state) }.getOrDefault(FsrsState.NEW),
-                            dueEpochDay = card.dueEpochDay,
-                            lastReviewEpochDay = card.lastReviewEpochDay
-                        ),
-                        today
-                    )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FsrsRating.entries.forEach { rating ->
-                            val lbl = when (rating) {
-                                FsrsRating.AGAIN -> s.fsrsAgain
-                                FsrsRating.HARD -> s.fsrsHard
-                                FsrsRating.GOOD -> s.fsrsGood
-                                FsrsRating.EASY -> s.fsrsEasy
-                            }
-                            OutlinedButton(
-                                onClick = { viewModel.gradeCurrentFsrsCard(rating) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(lbl, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text("${preview[rating] ?: 1}${s.daysUnit}", fontSize = 10.sp)
+                    if (!state.fsrsCardSolved) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { viewModel.revealFsrsHint() }) { Text(s.hint) }
+                            OutlinedButton(onClick = { viewModel.gradeCurrentFsrsCard(FsrsRating.AGAIN) }) { Text(s.fsrsAgain) }
+                        }
+                    } else {
+                        Text(if (isVi) card.explanationVi else card.explanationEn, color = Color(0xFF4ADE80))
+                        val today = LocalDate.now().toEpochDay()
+                        val preview = FsrsScheduler.previewIntervals(
+                            FsrsCardState(
+                                stability = card.stability,
+                                difficulty = card.difficulty,
+                                reps = card.reps,
+                                lapses = card.lapses,
+                                state = runCatching { FsrsState.valueOf(card.state) }.getOrDefault(FsrsState.NEW),
+                                dueEpochDay = card.dueEpochDay,
+                                lastReviewEpochDay = card.lastReviewEpochDay
+                            ),
+                            today
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FsrsRating.entries.forEach { rating ->
+                                val lbl = when (rating) {
+                                    FsrsRating.AGAIN -> s.fsrsAgain
+                                    FsrsRating.HARD -> s.fsrsHard
+                                    FsrsRating.GOOD -> s.fsrsGood
+                                    FsrsRating.EASY -> s.fsrsEasy
+                                }
+                                OutlinedButton(
+                                    onClick = { viewModel.gradeCurrentFsrsCard(rating) },
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(lbl, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("${preview[rating] ?: 1}${s.daysUnit}", fontSize = 10.sp)
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
         return
     }
@@ -418,26 +463,84 @@ fun LearnScreen(
 
         when (state.selectedTab) {
             0 -> {
+                // Grouped progression roadmap by chapter (Beginner -> Foundations -> Intermediate -> Advanced -> Endgames)
+                val grouped = remember(state.lessons) { state.lessons.groupBy { it.chapter }.toSortedMap() }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(state.lessons, key = { it.id }) { lesson ->
-                        val prog = state.lessonProgress[lesson.id]
-                        val done = prog?.completedExercises ?: 0
-                        val total = lesson.exercises.size.coerceAtLeast(1)
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { viewModel.openLesson(lesson) },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(if (isVi) lesson.chapterVi else lesson.chapterEn, fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Text(if (isVi) lesson.titleVi else lesson.titleEn, fontWeight = FontWeight.Bold)
-                                    if (done >= total) Icon(Icons.Default.CheckCircle, contentDescription = s.completed, tint = MaterialTheme.colorScheme.primary)
+                    grouped.forEach { (chapterNum, chapterLessons) ->
+                        val first = chapterLessons.first()
+                        val chapterTitle = if (isVi) first.chapterVi else first.chapterEn
+                        val completedLessons = chapterLessons.count { l ->
+                            (state.lessonProgress[l.id]?.completedExercises ?: 0) >= l.exercises.size.coerceAtLeast(1)
+                        }
+                        val (tierLabel, tierColor) = when (chapterNum) {
+                            1 -> (if (isVi) "Nhập môn" else "Beginner") to Color(0xFF22C55E)
+                            2 -> (if (isVi) "Cơ bản" else "Foundations") to Color(0xFF3B82F6)
+                            3 -> (if (isVi) "Trung cấp" else "Intermediate") to Color(0xFFF59E0B)
+                            4 -> (if (isVi) "Nâng cao" else "Advanced") to Color(0xFFA855F7)
+                            else -> (if (isVi) "Tàn cuộc" else "Endgames") to Color(0xFF14B8A6)
+                        }
+                        item(key = "chapter-$chapterNum") {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = if (chapterNum == 1) 2.dp else 10.dp, bottom = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    chapterTitle,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "$completedLessons/${chapterLessons.size}",
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        tierLabel,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = tierColor,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(6.dp))
+                                            .background(tierColor.copy(alpha = 0.16f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
                                 }
-                                Text(if (isVi) lesson.summaryVi else lesson.summaryEn, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                        items(chapterLessons, key = { it.id }) { lesson ->
+                            val prog = state.lessonProgress[lesson.id]
+                            val done = prog?.completedExercises ?: 0
+                            val total = lesson.exercises.size.coerceAtLeast(1)
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable { viewModel.openLesson(lesson) },
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            if (isVi) lesson.titleVi else lesson.titleEn,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 14.sp,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (done >= total) {
+                                            Icon(Icons.Default.CheckCircle, contentDescription = s.completed, tint = MaterialTheme.colorScheme.primary)
+                                        } else {
+                                            Text("$done/$total", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                    Text(if (isVi) lesson.summaryVi else lesson.summaryEn, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    LinearProgressIndicator(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
+                                }
                             }
                         }
                     }

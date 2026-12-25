@@ -2,23 +2,24 @@ package com.chesscoach.app.ui.play
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -27,9 +28,13 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,8 +49,10 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,13 +82,12 @@ import com.chesscoach.app.ui.components.SquareBadge
 import com.chesscoach.app.ui.theme.qualityColor
 import com.chesscoach.core.bot.BotStyle
 import com.chesscoach.core.chess.Color as ChessColor
-import com.chesscoach.core.chess.FenCodec
 import com.chesscoach.core.chess.GameStatus
 import com.chesscoach.core.data.settings.AppSettings
 import com.chesscoach.core.review.MoveQuality
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayScreen(
     viewModel: PlayViewModel,
@@ -89,7 +96,7 @@ fun PlayScreen(
     onOpenHelp: () -> Unit,
     onOpenSymbolLegend: () -> Unit,
     onOpenReview: (Long) -> Unit,
-    onAnalyzeFen: (String) -> Unit
+    onAnalyzeGame: (pgn: String, openReview: Boolean, ply: Int, gameId: Long?) -> Unit
 ) {
     val s = LocalStrings.current
     val state by viewModel.state.collectAsState()
@@ -145,70 +152,93 @@ fun PlayScreen(
     }
 
     val controlsContent: @Composable () -> Unit = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             if (state.bleOutOfSync) {
                 Text(
                     text = s.syncBoardHint,
                     color = Color(0xFFF59E0B),
-                    fontSize = 12.sp,
+                    fontSize = 11.sp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(Color(0x33F59E0B))
-                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                        .padding(horizontal = 8.dp, vertical = 5.dp)
                 )
             }
 
-            // Fixed-height move strip (prevents vertical layout jumps)
+            // Compact 28dp auto-scrolling move strip with embedded clickable quality badge
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(34.dp)
+                    .height(28.dp)
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.CenterStart
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    if (state.movesSan.isEmpty()) {
-                        Text(
-                            text = s.tapOrDragToStart,
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().horizontalScroll(moveScroll),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            state.movesSan.chunked(2).forEachIndexed { idx, pair ->
-                                val text = if (pair.size == 2) "${idx + 1}. ${pair[0]} ${pair[1]}" else "${idx + 1}. ${pair[0]}"
-                                Text(
-                                    text = text,
-                                    fontSize = 12.sp,
-                                    color = if (idx == (state.movesSan.size - 1) / 2) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (idx == (state.movesSan.size - 1) / 2) FontWeight.Bold else FontWeight.Normal
-                                )
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (state.movesSan.isEmpty()) {
+                            Text(
+                                text = s.tapPieceOrDragHint,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().horizontalScroll(moveScroll),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                state.movesSan.chunked(2).forEachIndexed { idx, pair ->
+                                    val text = if (pair.size == 2) "${idx + 1}. ${pair[0]} ${pair[1]}" else "${idx + 1}. ${pair[0]}"
+                                    Text(
+                                        text = text,
+                                        fontSize = 11.sp,
+                                        color = if (idx == (state.movesSan.size - 1) / 2) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = if (idx == (state.movesSan.size - 1) / 2) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
                             }
+                        }
+                    }
+                    state.lastMoveQuality?.let { q ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { onOpenSymbolLegend() }
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            MoveQualityBadgeCircle(q, size = 16.dp)
+                            Text(
+                                s.moveQualityLabel(q),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
             }
 
-            // Unified Labeled Action Dock
+            // Unified 46dp Labeled Action Dock
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
                     DockActionButton(Icons.Default.Add, s.newGame, Modifier.weight(1f)) { viewModel.openSetupSheet(true) }
@@ -220,93 +250,66 @@ fun PlayScreen(
                 }
             }
 
-            // Tidy Coach Assistant Card
+            // Sleek single-row Coach Control Bar (3 compact toggles + direct Analyze & Coach Review buttons)
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(s.coachAids, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            state.lastMoveQuality?.let { q ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        .clickable { onOpenSymbolLegend() }
-                                        .padding(horizontal = 6.dp, vertical = 3.dp)
-                                ) {
-                                    MoveQualityBadgeCircle(q, size = 18.dp)
-                                    Text(
-                                        s.moveQualityLabel(q),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primaryContainer)
-                                .clickable { onAnalyzeFen(FenCodec.toFen(state.position)) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp)
-                        ) {
-                            Icon(
-                                Icons.Default.Analytics,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                s.analyzeNow,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                maxLines = 1
+                    CompactTogglePill(
+                        label = s.alertShort,
+                        selected = state.config.blunderAlert,
+                        modifier = Modifier.weight(1f),
+                        onClick = { viewModel.toggleCoachSetting(blunderAlert = !state.config.blunderAlert) }
+                    )
+                    CompactTogglePill(
+                        label = s.evalShort,
+                        selected = state.config.showEvalBar,
+                        modifier = Modifier.weight(0.85f),
+                        onClick = { viewModel.toggleCoachSetting(showEvalBar = !state.config.showEvalBar) }
+                    )
+                    CompactTogglePill(
+                        label = s.arrowsShort,
+                        selected = state.config.showArrows,
+                        modifier = Modifier.weight(0.95f),
+                        onClick = { viewModel.toggleCoachSetting(showArrows = !state.config.showArrows) }
+                    )
+                    CompactActionPill(
+                        icon = Icons.Default.Analytics,
+                        label = s.analyzeNow,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = {
+                            onAnalyzeGame(
+                                viewModel.exportCurrentGamePgn(),
+                                false,
+                                viewModel.currentPly(),
+                                state.savedGameId
                             )
                         }
-                    }
-
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        FilterChip(
-                            selected = state.config.blunderAlert,
-                            onClick = { viewModel.toggleCoachSetting(blunderAlert = !state.config.blunderAlert) },
-                            label = { Text(s.blunderAlert, fontSize = 11.sp, maxLines = 1) }
-                        )
-                        FilterChip(
-                            selected = state.config.showEvalBar,
-                            onClick = { viewModel.toggleCoachSetting(showEvalBar = !state.config.showEvalBar) },
-                            label = { Text(s.showEvalBar, fontSize = 11.sp, maxLines = 1) }
-                        )
-                        FilterChip(
-                            selected = state.config.showArrows,
-                            onClick = { viewModel.toggleCoachSetting(showArrows = !state.config.showArrows) },
-                            label = { Text(s.showArrows, fontSize = 11.sp, maxLines = 1) }
-                        )
-                    }
+                    )
+                    CompactActionPill(
+                        icon = Icons.Default.School,
+                        label = s.coachShort,
+                        containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                        contentColor = MaterialTheme.colorScheme.secondary,
+                        onClick = {
+                            onAnalyzeGame(
+                                viewModel.exportCurrentGamePgn(),
+                                true,
+                                viewModel.currentPly(),
+                                state.savedGameId
+                            )
+                        }
+                    )
                 }
             }
 
@@ -328,8 +331,19 @@ fun PlayScreen(
                         Text("${s.gameOver}: $reason", fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = { state.savedGameId?.let(onOpenReview) },
-                                enabled = state.savedGameId != null
+                                onClick = {
+                                    val gid = state.savedGameId
+                                    if (gid != null) {
+                                        onOpenReview(gid)
+                                    } else {
+                                        onAnalyzeGame(
+                                            viewModel.exportCurrentGamePgn(),
+                                            true,
+                                            viewModel.currentPly(),
+                                            null
+                                        )
+                                    }
+                                }
                             ) { Text(s.coachReview) }
                             OutlinedButton(onClick = { viewModel.openSetupSheet(true) }) { Text(s.newGame) }
                         }
@@ -339,44 +353,43 @@ fun PlayScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        // Slim Header row
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Slim 38dp header row
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(38.dp)
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(s.navPlay, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(s.navPlay, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 if (state.config.chess960) {
                     Text(
                         "960",
-                        fontSize = 11.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.secondary)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
                     )
                 }
             }
             Row {
-                IconButton(onClick = onOpenHelp) {
-                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help)
+                IconButton(onClick = onOpenHelp, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help, modifier = Modifier.size(20.dp))
                 }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Default.Settings, contentDescription = s.settings)
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Settings, contentDescription = s.settings, modifier = Modifier.size(20.dp))
                 }
             }
         }
 
         if (isLandscape) {
-            Row(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (state.config.showEvalBar) {
                     EvalBar(
                         whiteCp = state.evalWhiteCp,
@@ -391,7 +404,7 @@ fun PlayScreen(
                 }
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PlayerClockRow(
                         name = topName,
@@ -413,28 +426,35 @@ fun PlayScreen(
         } else {
             Column(
                 modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
                 PlayerClockRow(
                     name = topName,
                     isWhiteSide = topIsWhite,
                     isActive = (state.position.sideToMove == ChessColor.WHITE) == topIsWhite,
                     remainingMs = if (topIsWhite) state.whiteClockMs else state.blackClockMs,
-                    badgeText = topBadge
+                    badgeText = topBadge,
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
-                if (state.config.showEvalBar) {
-                    EvalBar(whiteCp = state.evalWhiteCp, whiteMate = state.evalWhiteMate, vertical = false)
+                // Edge-to-edge EvalBar flush above full-width ChessBoard (0dp horizontal padding!)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (state.config.showEvalBar) {
+                        EvalBar(whiteCp = state.evalWhiteCp, whiteMate = state.evalWhiteMate, vertical = false)
+                    }
+                    boardContent(Modifier.fillMaxWidth())
                 }
-                boardContent(Modifier.fillMaxWidth())
                 PlayerClockRow(
                     name = botName,
                     isWhiteSide = !topIsWhite,
                     isActive = (state.position.sideToMove == ChessColor.WHITE) != topIsWhite,
                     remainingMs = if (topIsWhite) state.blackClockMs else state.whiteClockMs,
-                    badgeText = bottomBadge
+                    badgeText = bottomBadge,
+                    modifier = Modifier.padding(horizontal = 8.dp)
                 )
-                controlsContent()
-                Spacer(Modifier.height(6.dp))
+                Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    controlsContent()
+                }
+                Spacer(Modifier.height(4.dp))
             }
         }
     }
@@ -509,74 +529,282 @@ fun PlayScreen(
         )
     }
 
-    // New Game Setup Bottom Sheet
+    // Redesigned Modern New Game Setup Bottom Sheet (scrollable body + pinned Start button)
     if (state.showSetupSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var vsBot by remember { mutableStateOf(state.config.whiteIsAi || state.config.blackIsAi) }
         var elo by remember { mutableIntStateOf(state.config.botElo) }
         var style by remember { mutableStateOf(state.config.botStyle) }
         var chess960 by remember { mutableStateOf(state.config.chess960) }
-        var colorChoice by remember { mutableStateOf(PlayerColorChoice.WHITE) }
-        var preset by remember { mutableStateOf(TimeControlPreset.RAPID_10_0) }
-        var useCustom by remember { mutableStateOf(false) }
-        var customMin by remember { mutableIntStateOf(5) }
-        var customInc by remember { mutableIntStateOf(3) }
+        var colorChoice by remember {
+            mutableStateOf(
+                when {
+                    state.config.whiteIsAi && !state.config.blackIsAi -> PlayerColorChoice.BLACK
+                    else -> PlayerColorChoice.WHITE
+                }
+            )
+        }
+        val initialPreset = remember {
+            TimeControlPreset.entries.firstOrNull {
+                if (state.config.untimed) it.untimed
+                else !it.untimed && it.baseMinutes == state.config.baseMinutes && it.incrementSec == state.config.incrementSec
+            }
+        }
+        var preset by remember { mutableStateOf(initialPreset ?: TimeControlPreset.CASUAL) }
+        var useCustom by remember { mutableStateOf(initialPreset == null && !state.config.untimed) }
+        var customMin by remember { mutableIntStateOf(state.config.baseMinutes.coerceIn(1, 60)) }
+        var customInc by remember { mutableIntStateOf(state.config.incrementSec.coerceIn(0, 30)) }
 
-        ModalBottomSheet(onDismissRequest = { viewModel.openSetupSheet(false) }) {
+        ModalBottomSheet(
+            onDismissRequest = { viewModel.openSetupSheet(false) },
+            sheetState = sheetState
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .heightIn(max = 640.dp)
+                    .padding(horizontal = 18.dp)
             ) {
-                Text(s.newGame, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = vsBot, onClick = { vsBot = true }, label = { Text(s.vsBot) })
-                    FilterChip(selected = !vsBot, onClick = { vsBot = false }, label = { Text(s.twoPlayers) })
-                    FilterChip(selected = chess960, onClick = { chess960 = !chess960 }, label = { Text(s.chess960) })
-                }
+                Text(
+                    s.newGame,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
 
-                if (vsBot) {
-                    Text("${s.botElo}: $elo", fontWeight = FontWeight.Medium)
-                    Slider(
-                        value = elo.toFloat(),
-                        onValueChange = { elo = ((it / 50f).roundToInt() * 50).coerceIn(400, 3000) },
-                        valueRange = 400f..3000f
-                    )
-                    Text(s.botStyle, fontWeight = FontWeight.Medium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        BotStyle.entries.forEach { st ->
-                            FilterChip(selected = style == st, onClick = { style = st }, label = { Text(s.botStyleLabel(st)) })
-                        }
-                    }
-                    Text(s.playAs, fontWeight = FontWeight.Medium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = colorChoice == PlayerColorChoice.WHITE, onClick = { colorChoice = PlayerColorChoice.WHITE }, label = { Text(s.white) })
-                        FilterChip(selected = colorChoice == PlayerColorChoice.BLACK, onClick = { colorChoice = PlayerColorChoice.BLACK }, label = { Text(s.black) })
-                        FilterChip(selected = colorChoice == PlayerColorChoice.RANDOM, onClick = { colorChoice = PlayerColorChoice.RANDOM }, label = { Text(s.random) })
-                    }
-                }
-
-                Text(s.timeControl, fontWeight = FontWeight.Medium)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TimeControlPreset.entries.forEach { p ->
-                        FilterChip(
-                            selected = !useCustom && preset == p,
-                            onClick = { useCustom = false; preset = p },
-                            label = { Text(if (p.untimed) s.casual else p.label) }
+                Column(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Mode Cards (Vs AI vs 2 Players)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        SetupChoiceCard(
+                            icon = Icons.Default.SmartToy,
+                            title = s.vsBot,
+                            subtitle = s.playVsAiSubtitle,
+                            selected = vsBot,
+                            modifier = Modifier.weight(1f),
+                            onClick = { vsBot = true }
+                        )
+                        SetupChoiceCard(
+                            icon = Icons.Default.Group,
+                            title = s.twoPlayers,
+                            subtitle = s.twoPlayersSubtitle,
+                            selected = !vsBot,
+                            modifier = Modifier.weight(1f),
+                            onClick = { vsBot = false }
                         )
                     }
-                    FilterChip(selected = useCustom, onClick = { useCustom = true }, label = { Text(s.customClock) })
-                }
-                if (useCustom) {
-                    Text("${s.minutesLabel}: $customMin  |  ${s.incrementSecLabel}: $customInc")
-                    Slider(value = customMin.toFloat(), onValueChange = { customMin = it.roundToInt().coerceIn(1, 60) }, valueRange = 1f..60f)
-                    Slider(value = customInc.toFloat(), onValueChange = { customInc = it.roundToInt().coerceIn(0, 30) }, valueRange = 0f..30f)
+
+                    // Chess960 inline switch card
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                Text(s.chess960, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Text(s.chess960Desc, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(checked = chess960, onCheckedChange = { chess960 = it })
+                        }
+                    }
+
+                    if (vsBot) {
+                        // AI Strength & Style Card
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(s.botElo, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(
+                                        "Elo $elo • ${s.eloTierLabel(elo)}",
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 12.sp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(MaterialTheme.colorScheme.primaryContainer)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf(600, 1200, 1800, 2500).forEach { presetElo ->
+                                        CompactTogglePill(
+                                            label = "$presetElo",
+                                            selected = elo == presetElo,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { elo = presetElo }
+                                        )
+                                    }
+                                }
+                                Slider(
+                                    value = elo.toFloat(),
+                                    onValueChange = { elo = ((it / 50f).roundToInt() * 50).coerceIn(400, 3000) },
+                                    valueRange = 400f..3000f
+                                )
+
+                                // 2x2 Playstyle grid
+                                Text(s.botStyle, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                val styleRows = BotStyle.entries.chunked(2)
+                                styleRows.forEach { rowItems ->
+                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        rowItems.forEach { st ->
+                                            CompactTogglePill(
+                                                label = s.botStyleLabel(st),
+                                                selected = style == st,
+                                                modifier = Modifier.weight(1f),
+                                                heightDp = 34,
+                                                onClick = { style = st }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                // 3 visual Color Cards
+                                Text(s.playAs, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ColorChoiceCard(
+                                        label = s.white,
+                                        selected = colorChoice == PlayerColorChoice.WHITE,
+                                        modifier = Modifier.weight(1f),
+                                        iconContent = {
+                                            Box(
+                                                Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFFF8FAFC))
+                                                    .border(1.5.dp, Color(0xFF475569), CircleShape)
+                                            )
+                                        },
+                                        onClick = { colorChoice = PlayerColorChoice.WHITE }
+                                    )
+                                    ColorChoiceCard(
+                                        label = s.random,
+                                        selected = colorChoice == PlayerColorChoice.RANDOM,
+                                        modifier = Modifier.weight(1f),
+                                        iconContent = {
+                                            Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                                        },
+                                        onClick = { colorChoice = PlayerColorChoice.RANDOM }
+                                    )
+                                    ColorChoiceCard(
+                                        label = s.black,
+                                        selected = colorChoice == PlayerColorChoice.BLACK,
+                                        modifier = Modifier.weight(1f),
+                                        iconContent = {
+                                            Box(
+                                                Modifier
+                                                    .size(20.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFF0F172A))
+                                                    .border(1.5.dp, Color(0xFF94A3B8), CircleShape)
+                                            )
+                                        },
+                                        onClick = { colorChoice = PlayerColorChoice.BLACK }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Time Control Card
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(s.timeControl, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            val casualSelected = !useCustom && preset == TimeControlPreset.CASUAL
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (casualSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+                                    .border(
+                                        width = if (casualSelected) 1.5.dp else 1.dp,
+                                        color = if (casualSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { useCustom = false; preset = TimeControlPreset.CASUAL }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column {
+                                    Text(s.casual, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(s.casualSubtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+
+                            val timedPresets = TimeControlPreset.entries.filter { !it.untimed }
+                            val gridItems: List<TimeControlPreset?> = timedPresets + listOf(null) // null = Custom
+                            gridItems.chunked(3).forEach { rowItems ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    rowItems.forEach { p ->
+                                        if (p == null) {
+                                            CompactTogglePill(
+                                                label = s.customClock,
+                                                selected = useCustom,
+                                                modifier = Modifier.weight(1f),
+                                                heightDp = 34,
+                                                onClick = { useCustom = true }
+                                            )
+                                        } else {
+                                            CompactTogglePill(
+                                                label = p.label,
+                                                selected = !useCustom && preset == p,
+                                                modifier = Modifier.weight(1f),
+                                                heightDp = 34,
+                                                onClick = { useCustom = false; preset = p }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (useCustom) {
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("${s.minutesLabel}: $customMin  •  ${s.incrementSecLabel}: $customInc", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                    Slider(value = customMin.toFloat(), onValueChange = { customMin = it.roundToInt().coerceIn(1, 60) }, valueRange = 1f..60f)
+                                    Slider(value = customInc.toFloat(), onValueChange = { customInc = it.roundToInt().coerceIn(0, 30) }, valueRange = 0f..30f)
+                                }
+                            }
+                        }
+                    }
                 }
 
-                Spacer(Modifier.height(4.dp))
+                // Pinned Start Match CTA
+                Spacer(Modifier.height(10.dp))
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
                     onClick = {
                         val cfg = PlayConfig(
                             whiteIsAi = false,
@@ -593,10 +821,136 @@ fun PlayScreen(
                         )
                         viewModel.startNewGame(cfg, if (vsBot) colorChoice else PlayerColorChoice.WHITE)
                     }
-                ) { Text(s.startGame) }
-                Spacer(Modifier.height(16.dp))
+                ) {
+                    Text(s.startMatchNow, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                Spacer(Modifier.height(14.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun SetupChoiceCard(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                shape = RoundedCornerShape(14.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+        Text(subtitle, fontSize = 10.sp, lineHeight = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+    }
+}
+
+@Composable
+private fun ColorChoiceCard(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    iconContent: @Composable () -> Unit,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .border(
+                width = if (selected) 2.dp else 1.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(12.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 9.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        iconContent()
+        Text(label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun CompactTogglePill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    heightDp: Int = 28,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .height(heightDp.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .border(
+                width = if (selected) 1.dp else 0.dp,
+                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CompactActionPill(
+    icon: ImageVector,
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .height(28.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(icon, contentDescription = label, tint = contentColor, modifier = Modifier.size(13.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            color = contentColor,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -611,7 +965,7 @@ internal fun DockActionButton(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp, horizontal = 2.dp),
+            .padding(vertical = 3.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -619,9 +973,9 @@ internal fun DockActionButton(
             imageVector = icon,
             contentDescription = label,
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(1.dp))
         Text(
             text = label,
             fontSize = 10.sp,

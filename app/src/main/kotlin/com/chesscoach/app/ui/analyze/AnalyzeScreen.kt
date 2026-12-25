@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -82,6 +81,9 @@ import com.chesscoach.core.review.MoveQuality
 fun AnalyzeScreen(
     viewModel: AnalyzeViewModel,
     settings: AppSettings,
+    hasActivePlayGame: Boolean,
+    onLoadActivePlayGame: (openReview: Boolean) -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenSymbolLegend: () -> Unit,
@@ -129,7 +131,7 @@ fun AnalyzeScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -147,6 +149,14 @@ fun AnalyzeScreen(
                         modifier = Modifier.weight(1f)
                     ) { onContinueVsAi(FenCodec.toFen(state.position), state.position.variant) }
                 }
+            }
+
+            // Quick 1-tap carry-over pill when user is in LIVE mode with no game loaded yet
+            if (state.mode == AnalyzeMode.LIVE && hasActivePlayGame && state.activeGameId == null && state.mainlineNodes.isEmpty()) {
+                OutlinedButton(
+                    onClick = { onLoadActivePlayGame(false) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(s.loadActiveGame, fontSize = 12.sp) }
             }
 
             // Move strip
@@ -237,7 +247,6 @@ fun AnalyzeScreen(
             }
 
             if (state.mode == AnalyzeMode.LIVE) {
-                // Clean User-Friendly AI Suggestions Card (zero Stockfish technical jargon)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
@@ -320,24 +329,53 @@ fun AnalyzeScreen(
                     }
                 }
             } else if (state.mode == AnalyzeMode.REVIEW) {
-                // Coach Game Review summary & actions
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    if (state.isReviewing) {
-                        OutlinedButton(onClick = { viewModel.cancelCoachReview() }) { Text(s.cancel) }
-                    } else {
-                        Button(
-                            onClick = { viewModel.runCoachReview() },
-                            enabled = state.mainlineNodes.isNotEmpty()
-                        ) { Text(if (state.reviewReport == null) s.runCoachReview else s.resumeReview) }
+                if (state.mainlineNodes.isEmpty()) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                s.noGameLoadedForReview,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (hasActivePlayGame) {
+                                    Button(onClick = { onLoadActivePlayGame(true) }) {
+                                        Text(s.loadAndReviewActiveGame, fontSize = 12.sp)
+                                    }
+                                }
+                                OutlinedButton(onClick = onOpenHistory) {
+                                    Text(s.openFromHistory, fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
-                    if (state.reviewReport != null && !state.isReviewing) {
-                        OutlinedButton(onClick = { viewModel.startRetryMistakes() }) { Text(s.retryMistakes) }
+                } else {
+                    // Coach Game Review summary & actions
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (state.isReviewing) {
+                            OutlinedButton(onClick = { viewModel.cancelCoachReview() }) { Text(s.cancel) }
+                        } else {
+                            Button(
+                                onClick = { viewModel.runCoachReview() },
+                                enabled = state.mainlineNodes.isNotEmpty()
+                            ) { Text(if (state.reviewReport == null) s.runCoachReview else s.resumeReview) }
+                        }
+                        if (state.reviewReport != null && !state.isReviewing) {
+                            OutlinedButton(onClick = { viewModel.startRetryMistakes() }) { Text(s.retryMistakes) }
+                        }
+                        OutlinedButton(onClick = onOpenSymbolLegend) { Text(s.symbolGuideShort) }
                     }
-                    OutlinedButton(onClick = onOpenSymbolLegend) { Text(s.symbolGuideShort) }
                 }
+
                 if (state.isReviewing && state.reviewTotalPlies > 0) {
                     Text("${s.runningReview} ${state.reviewCompletedPlies}/${state.reviewTotalPlies}", fontSize = 12.sp)
                     LinearProgressIndicator(
@@ -441,11 +479,11 @@ fun AnalyzeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(s.navAnalyze, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(s.navAnalyze, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Row {
                 IconButton(onClick = onOpenHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help) }
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = s.settings) }
@@ -460,10 +498,13 @@ fun AnalyzeScreen(
 
         if (state.mode == AnalyzeMode.TOOLS) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                ) {
                     FilterChip(selected = state.toolMode == ToolMode.BOARD_EDITOR, onClick = { viewModel.setToolMode(ToolMode.BOARD_EDITOR) }, label = { Text(s.toolBoardEditor) })
                     FilterChip(selected = state.toolMode == ToolMode.ENGINE_MATCH, onClick = { viewModel.setToolMode(ToolMode.ENGINE_MATCH) }, label = { Text(s.toolEngineMatch) })
                     FilterChip(selected = state.toolMode == ToolMode.IMPORT, onClick = { viewModel.setToolMode(ToolMode.IMPORT) }, label = { Text(s.toolImport) })
@@ -483,11 +524,13 @@ fun AnalyzeScreen(
                         settings = settings,
                         onTakeOver = onContinueVsAi
                     )
-                    ToolMode.IMPORT -> ImportGamesPanel(state = state, viewModel = viewModel)
+                    ToolMode.IMPORT -> Box(Modifier.padding(horizontal = 12.dp)) {
+                        ImportGamesPanel(state = state, viewModel = viewModel)
+                    }
                 }
             }
         } else if (isLandscape) {
-            Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.weight(1f).fillMaxWidth().padding(6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 EvalBar(whiteCp = state.evalWhiteCp, whiteMate = state.evalWhiteMate, vertical = true, flipped = state.flipped, modifier = Modifier.fillMaxHeight())
                 Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) {
                     ChessBoard(
@@ -507,7 +550,8 @@ fun AnalyzeScreen(
                 }
             }
         } else {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Edge-to-edge EvalBar + Full-Width ChessBoard (0dp side margins!)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 EvalBar(whiteCp = state.evalWhiteCp, whiteMate = state.evalWhiteMate, vertical = false)
                 ChessBoard(
                     position = state.position,
@@ -520,7 +564,9 @@ fun AnalyzeScreen(
                     onMove = { viewModel.playMove(it) },
                     modifier = Modifier.fillMaxWidth()
                 )
-                panelContent()
+                Box(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    panelContent()
+                }
             }
         }
     }
@@ -568,6 +614,7 @@ fun AnalyzeScreen(
                         pieceSet = settings.pieceSet,
                         flipped = !ev.isWhiteMove,
                         lastMove = refLastMove,
+                        cornerRadius = 6.dp,
                         interactive = false,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -598,6 +645,7 @@ fun AnalyzeScreen(
                         boardTheme = settings.boardTheme,
                         pieceSet = settings.pieceSet,
                         flipped = !retryCur.isWhiteMove,
+                        cornerRadius = 6.dp,
                         interactive = !state.retrySolved,
                         onMove = { viewModel.submitRetryMove(it) },
                         modifier = Modifier.fillMaxWidth()

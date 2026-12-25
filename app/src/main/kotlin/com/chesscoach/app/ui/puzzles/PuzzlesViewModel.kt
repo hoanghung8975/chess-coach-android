@@ -13,6 +13,8 @@ import com.chesscoach.core.data.puzzles.PuzzleFilter
 import com.chesscoach.core.data.puzzles.PuzzlesRepository
 import com.chesscoach.core.data.repository.GameRepository
 import com.chesscoach.core.data.settings.SettingsRepository
+import com.chesscoach.core.review.MoveQuality
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +33,7 @@ data class PuzzlesUiState(
     val currentPuzzle: Puzzle? = null,
     val position: Position = Position.initial(),
     val lastMove: Move? = null,
+    val lastMoveQuality: MoveQuality? = null,
     val solutionStep: Int = 1, // move[0] is opponent's blunder setup move
     val userFlipped: Boolean = false,
     val hintLevel: Int = 0, // 0 none, 1 highlight from square, 2 show full arrow
@@ -52,6 +55,7 @@ class PuzzlesViewModel(
     val state: StateFlow<PuzzlesUiState> = _state.asStateFlow()
 
     private val sessionSeenIds = mutableSetOf<String>()
+    private var animJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -74,8 +78,18 @@ class PuzzlesViewModel(
     }
 
     fun loadNextPuzzle() {
+        animJob?.cancel()
         viewModelScope.launch {
-            _state.update { it.copy(status = PuzzlePlayStatus.LOADING, hintLevel = 0, hadWrongAttempt = false, savedToFsrs = false, lastDelta = null) }
+            _state.update {
+                it.copy(
+                    status = PuzzlePlayStatus.LOADING,
+                    hintLevel = 0,
+                    hadWrongAttempt = false,
+                    savedToFsrs = false,
+                    lastDelta = null,
+                    lastMoveQuality = null
+                )
+            }
             val puzzle = runCatching {
                 puzzlesRepository.queryRandomPuzzle(_state.value.filter, sessionSeenIds)
             }.getOrNull()
@@ -89,15 +103,23 @@ class PuzzlesViewModel(
             val startPos = if (setupMove != null) MoveGenerator.applyMove(basePos, setupMove) else basePos
             val playerPlaysBlack = startPos.sideToMove == com.chesscoach.core.chess.Color.BLACK
 
+            // Show position before opponent's blunder briefly, then smoothly animate the blunder.
             _state.update {
                 it.copy(
                     status = PuzzlePlayStatus.PLAYING,
                     currentPuzzle = puzzle,
-                    position = startPos,
-                    lastMove = setupMove,
+                    position = basePos,
+                    lastMove = null,
+                    lastMoveQuality = null,
                     solutionStep = 1,
                     userFlipped = playerPlaysBlack
                 )
+            }
+            if (setupMove != null) {
+                animJob = viewModelScope.launch {
+                    delay(180)
+                    _state.update { it.copy(position = startPos, lastMove = setupMove) }
+                }
             }
         }
     }
@@ -108,33 +130,75 @@ class PuzzlesViewModel(
         if (st.status != PuzzlePlayStatus.PLAYING && st.status != PuzzlePlayStatus.WRONG_TRY) return
         val expectedUci = puzzle.movesUci.getOrNull(st.solutionStep) ?: return
         val playedUci = MoveGenerator.toUci(move, st.position.variant)
+        animJob?.cancel()
 
         if (playedUci == expectedUci) {
             val afterUser = MoveGenerator.applyMove(st.position, move)
             val nextStep = st.solutionStep + 1
             if (nextStep >= puzzle.movesUci.size) {
-                // Solved!
                 _state.update {
-                    it.copy(position = afterUser, lastMove = move, solutionStep = nextStep, status = PuzzlePlayStatus.SOLVED, hintLevel = 0)
+                    it.copy(
+                        position = afterUser,
+                        lastMove = move,
+                        lastMoveQuality = MoveQuality.BEST,
+                        solutionStep = nextStep,
+                        status = PuzzlePlayStatus.SOLVED,
+                        hintLevel = 0
+                    )
                 }
                 recordResult(puzzle, solved = !st.hadWrongAttempt, usedHint = st.hintLevel > 0)
             } else {
-                // Auto-play opponent's forced reply
                 _state.update {
-                    it.copy(position = afterUser, lastMove = move, solutionStep = nextStep, status = PuzzlePlayStatus.PLAYING, hintLevel = 0)
+                    it.copy(
+                        position = afterUser,
+                        lastMove = move,
+                        lastMoveQuality = MoveQuality.BEST,
+                        solutionStep = nextStep,
+                        status = PuzzlePlayStatus.PLAYING,
+                        hintLevel = 0
+                    )
                 }
-                viewModelScope.launch {
+                animJob = viewModelScope.launch {
                     delay(350)
                     val oppUci = puzzle.movesUci.getOrNull(nextStep) ?: return@launch
                     val oppMove = MoveGenerator.fromUci(afterUser, oppUci) ?: return@launch
                     val afterOpp = MoveGenerator.applyMove(afterUser, oppMove)
                     _state.update {
-                        it.copy(position = afterOpp, lastMove = oppMove, solutionStep = nextStep + 1)
+                        it.copy(
+                            position = afterOpp,
+                            lastMove = oppMove,
+                            lastMoveQuality = null,
+                            solutionStep = nextStep + 1
+                        )
                     }
                 }
             }
         } else {
-            _state.update { it.copy(status = PuzzlePlayStatus.WRONG_TRY, hadWrongAttempt = true) }
+            val prevPos = st.position
+            val prevLastMove = st.lastMove
+            val afterWrong = MoveGenerator.applyMove(prevPos, move)
+            _state.update {
+                it.copy(
+                    position = afterWrong,
+                    lastMove = move,
+                    lastMoveQuality = MoveQuality.BLUNDER,
+                    status = PuzzlePlayStatus.WRONG_TRY,
+                    hadWrongAttempt = true
+                )
+            }
+            animJob = viewModelScope.launch {
+                delay(380)
+                val returnMove = if (prevPos.pieceAt(move.from) != null) Move(move.to, move.from) else null
+                _state.update {
+                    it.copy(
+                        position = prevPos,
+                        lastMove = returnMove,
+                        lastMoveQuality = null
+                    )
+                }
+                delay(230)
+                _state.update { it.copy(lastMove = prevLastMove) }
+            }
         }
     }
 
@@ -160,12 +224,11 @@ class PuzzlesViewModel(
     }
 
     private fun recordResult(puzzle: Puzzle, solved: Boolean, usedHint: Boolean) {
+        val st = _state.value
+        val delta = PuzzlesRepository.computeEloDelta(st.rating, puzzle.rating, solved = solved && !usedHint)
+        val newRating = (st.rating + delta).coerceIn(400, 3200)
+        val today = LocalDate.now().toEpochDay()
         viewModelScope.launch {
-            val delta = PuzzlesRepository.computeEloDelta(_state.value.rating, puzzle.rating, solved)
-            val newRating = (_state.value.rating + delta).coerceIn(400, 3200)
-            val today = LocalDate.now().toEpochDay()
-            settingsRepository.updatePuzzleStats(newRating, solved, today)
-            val updated = settingsRepository.settingsFlow.first()
             attemptDao.insert(
                 PuzzleAttemptEntity(
                     puzzleId = puzzle.id,
@@ -175,6 +238,8 @@ class PuzzlesViewModel(
                     timestamp = System.currentTimeMillis()
                 )
             )
+            settingsRepository.updatePuzzleStats(newRating, solved = solved, todayEpochDay = today)
+            val updated = settingsRepository.settingsFlow.first()
             _state.update { it.copy(rating = updated.puzzleRating, streak = updated.puzzleStreak, lastDelta = delta) }
         }
     }

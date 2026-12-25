@@ -154,7 +154,7 @@ class BundledContentValidationTest {
     @Test
     fun allLessonsHaveLegalAcceptedMoves() {
         val lessons = json.decodeFromString<List<LessonTestDto>>(assetFile("lessons.json").readText())
-        assertTrue("Expected >= 12 lessons, got ${lessons.size}", lessons.size >= 12)
+        assertTrue("Expected >= 18 lessons, got ${lessons.size}", lessons.size >= 18)
         for (l in lessons) {
             assertTrue(l.exercises.isNotEmpty())
             for (ex in l.exercises) {

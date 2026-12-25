@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v1.2.0)'
         required: false
-        default: 'v1.0.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
@@ -35,8 +35,26 @@ jobs:
       - name: Make scripts executable
         run: chmod +x gradlew scripts/fetch_stockfish.sh
 
-      - name: Run tests & build ARM64 APK
-        run: ./gradlew :core-chess:test :core-data:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+      - name: Decode permanent release keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.CHESSCOACH_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "Missing CHESSCOACH_KEYSTORE_B64 secret" >&2
+            exit 1
+          fi
+          printf "%s" "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/chesscoach-release.jks"
+          echo "CHESSCOACH_KEYSTORE_PATH=$RUNNER_TEMP/chesscoach-release.jks" >> "$GITHUB_ENV"
+
+      - name: Run tests & build signed release ARM64 APK
+        env:
+          CHESSCOACH_KEYSTORE_PASS: ${{ secrets.CHESSCOACH_KEYSTORE_PASS }}
+          CHESSCOACH_KEY_ALIAS: ${{ secrets.CHESSCOACH_KEY_ALIAS }}
+          CHESSCOACH_KEY_PASS: ${{ secrets.CHESSCOACH_KEY_PASS }}
+        run: ./gradlew :core-chess:test :core-engine:test :core-data:testDebugUnitTest :core-ble:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease --console=plain
+
+      - name: Verify APK signature
+        run: "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Publish GitHub Release
         env:
@@ -48,30 +66,30 @@ jobs:
           if [ "$REF_TYPE" = "tag" ]; then
             TAG="$REF_NAME"
           else
-            TAG="${INPUT_TAG:-v1.0.0}"
+            TAG="${INPUT_TAG:-v1.2.0}"
           fi
           APK_NAME="ChessCoach-${TAG}-arm64.apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+          cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
 
           cat <<EOF > release_notes.md
           ## ChessCoach ${TAG} — Android ARM64 (\`arm64-v8a\`)
 
           Ứng dụng cờ vua **song ngữ Việt / Anh**, **100% miễn phí & ngoại tuyến** tích hợp **Stockfish 19 NNUE** gốc.
 
-          ### Tính năng nổi bật
-          - **Stockfish 19 NNUE ngoại tuyến:** Thanh đánh giá trực tiếp, mũi tên xanh (nước tốt nhất) & đỏ (đe dọa), MultiPV 1–5 biến (chạm chơi thử trực tiếp), tùy chỉnh độ sâu/luồng/Hash.
-          - **Đấu Bot như người thật & Hot-Swap:** 400–3000+ Elo với 4 phong cách (*Tấn công, Phòng thủ, Tự nhiên, Thế trận*), chuyển quyền Người ↔ AI ngay giữa ván, cảnh báo sai lầm (**Blunder Alert**), Chess960, đồng hồ Bullet/Blitz/Rapid/Classical + rung haptic.
-          - **Coach Review:** Độ chính xác (%), Elo ước tính, phân tích 3 giai đoạn, 9 huy hiệu chất lượng nước đi (+ Book), đồ thị lợi thế tương tác, Khoảnh khắc then chốt (VI/EN), **"Tại sao sai lầm lớn?"**, **"Thử lại sai lầm"**, **Chơi tiếp với AI**.
-          - **Học & FSRS v5:** 12 bài học tương tác, 3.865 khai cuộc ECO, 16 hướng dẫn khai cuộc (biến chính + biến thay thế + thống kê Thắng/Hòa/Thua cá nhân), 16 bẫy khai cuộc, ôn tập cách quãng **FSRS v5** (gồm cả lỗi ván cờ & bài tập sai).
-          - **50.000 bài tập chiến thuật offline:** Dữ liệu mở CC0 Lichess (Elo 800–2968), lọc theo Elo & chủ đề, Elo giải bài, chuỗi ngày, gợi ý 2 bước.
-          - **Công cụ mạnh mẽ:** Trình chỉnh sửa bàn cờ có thanh đánh giá trực tiếp, Engine đấu Engine, tìm kiếm FEN tức thì, xuất PGN có chú thích, nhập ván từ Chess.com / Lichess / PGN, hỗ trợ **Chessnut BLE** (*Thử nghiệm*).
+          ### Điểm mới trong v1.2.0
+          - **Sửa lỗi Đánh giá HLV & Phân tích ngay:** Khi đấu với AI, bấm **Phân tích**, **HLV** hoặc chuyển sang tab Phân tích sẽ nạp **ngay toàn bộ ván cờ đã chơi** (kể cả tự động xoay bàn cờ nếu bạn cầm Đen và tự chạy Đánh giá HLV).
+          - **18 bài học tiến cấp (5 chương, 37 bài tập) & hoạt ảnh mượt:** Bổ sung **Đánh lạc hướng, Quân quá tải, Chiếu kép, Loại bỏ quân phòng thủ, Ô tiền đồn, Chiếm & nhân đôi cột mở** cùng bài tập mới cho các chương cơ bản và tàn cuộc; mọi bài tập, FSRS và Chiến thuật đều có hoạt ảnh lướt quân đúng & bật lại khi đi sai.
+          - **Bàn cờ phóng to tối đa:** Tràn viền 100% chiều ngang trên các màn Chơi, Phân tích, Chiến thuật, Học và Công cụ, kết hợp thanh Eval mảnh và thanh Coach 1 dòng gọn gàng.
+          - **Giao diện Ván mới (+New) hiện đại:** Thẻ chọn chế độ **Đấu AI / 2 người**, công tắc **Chess960**, nhãn cấp độ Elo + 4 mức chọn nhanh, lưới **2x2** phong cách AI, 3 thẻ chọn màu quân trực quan, lưới chọn giờ gọn gàng và nút **Bắt đầu ván đấu** ghim cố định.
+          - **Chỉnh bàn cờ trực quan:** Kéo bất kỳ quân cờ nào **ra ngoài bàn cờ** để xóa ngay (hiện vòng đỏ + dấu ✕), bỏ nút *Xóa ô* thừa và giữ nguyên nút **Xóa sạch**.
+          - **Ký số cố định (`CN=ChessCoach`):** Từ **v1.2.0** trở đi, mọi bản cập nhật sau sẽ cài đè trực tiếp không bao giờ mất dữ liệu. *(Riêng khi nâng cấp từ bản v1.0.0/v1.1.0 debug sang v1.2.0, Android có thể yêu cầu gỡ bản cũ một lần duy nhất do khác chữ ký debug.)*
 
           ### Cách cài đặt trên Android
           1. Tải file **\`${APK_NAME}\`** bên dưới.
           2. Mở file vừa tải → nếu Android hỏi, bật **Cho phép từ nguồn này (Allow from this source)**.
           3. Nếu Google Play Protect cảnh báo ứng dụng tự build → chọn **Xem thêm chi tiết → Vẫn cài đặt**.
 
-          **Yêu cầu:** Android 8.0+ (\`minSdk 26\`), chip 64-bit \`arm64-v8a\`, trống ~250 MB bộ nhớ. *(Bản debug build trực tiếp để cài thử.)*
+          **Yêu cầu:** Android 8.0+ (\`minSdk 26\`), chip 64-bit \`arm64-v8a\`, trống ~250 MB bộ nhớ.
 
           ### Giấy phép nguồn mở
           - **Stockfish 19 (\`sf_19\`):** GNU GPLv3 (chạy tiến trình độc lập, mã nguồn chính thức: https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)

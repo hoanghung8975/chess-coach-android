@@ -111,6 +111,8 @@ fun ChessCoachApp(
     }
     val historyVm = remember { HistoryViewModel(container.gameRepository) }
 
+    val playState by playVm.state.collectAsState()
+
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
     var showOnboarding by remember { mutableStateOf(false) }
@@ -125,6 +127,19 @@ fun ChessCoachApp(
                 showOnboarding = true
             }
         }
+    }
+
+    fun selectTabWithCarryOver(idx: Int) {
+        showSettings = false
+        if (idx == 3 && analyzeVm.state.value.mainlineNodes.isEmpty() && playVm.hasMoves()) {
+            analyzeVm.loadPgn(
+                pgn = playVm.exportCurrentGamePgn(),
+                openReview = false,
+                jumpToPly = playVm.currentPly(),
+                gameId = playVm.state.value.savedGameId
+            )
+        }
+        selectedTab = idx
     }
 
     val pending by container.pendingHandoff.collectAsState()
@@ -143,6 +158,16 @@ fun ChessCoachApp(
             is PendingHandoff.OpenAnalysisGame -> {
                 selectedTab = 3
                 analyzeVm.loadGame(req.gameId, openReview = false, jumpToPly = req.jumpToPly)
+            }
+            is PendingHandoff.OpenAnalysisPgn -> {
+                selectedTab = 3
+                analyzeVm.loadPgn(
+                    pgn = req.pgn,
+                    openReview = req.openReview,
+                    jumpToPly = req.jumpToPly,
+                    gameId = req.gameId,
+                    autoRunReview = req.autoRunReview
+                )
             }
             is PendingHandoff.ContinueVsAi -> {
                 selectedTab = 0
@@ -185,7 +210,17 @@ fun ChessCoachApp(
                     onOpenHelp = { helpTabIndex = 0 },
                     onOpenSymbolLegend = { showSymbolLegend = true },
                     onOpenReview = { container.emitHandoff(PendingHandoff.OpenReview(it)) },
-                    onAnalyzeFen = { container.emitHandoff(PendingHandoff.OpenAnalysisFen(it)) }
+                    onAnalyzeGame = { pgn, openReview, ply, gameId ->
+                        container.emitHandoff(
+                            PendingHandoff.OpenAnalysisPgn(
+                                pgn = pgn,
+                                openReview = openReview,
+                                jumpToPly = ply,
+                                gameId = gameId,
+                                autoRunReview = openReview
+                            )
+                        )
+                    }
                 )
                 1 -> LearnScreen(
                     viewModel = learnVm,
@@ -204,6 +239,17 @@ fun ChessCoachApp(
                 3 -> AnalyzeScreen(
                     viewModel = analyzeVm,
                     settings = settings,
+                    hasActivePlayGame = playState.movesSan.isNotEmpty(),
+                    onLoadActivePlayGame = { openReview ->
+                        analyzeVm.loadPgn(
+                            pgn = playVm.exportCurrentGamePgn(),
+                            openReview = openReview,
+                            jumpToPly = playVm.currentPly(),
+                            gameId = playVm.state.value.savedGameId,
+                            autoRunReview = openReview
+                        )
+                    },
+                    onOpenHistory = { selectTabWithCarryOver(4) },
                     onOpenSettings = { showSettings = true },
                     onOpenHelp = { helpTabIndex = 3 },
                     onOpenSymbolLegend = { showSymbolLegend = true },
@@ -227,7 +273,7 @@ fun ChessCoachApp(
                 tabs.forEachIndexed { idx, tab ->
                     NavigationRailItem(
                         selected = !showSettings && selectedTab == idx,
-                        onClick = { showSettings = false; selectedTab = idx },
+                        onClick = { selectTabWithCarryOver(idx) },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
                         label = {
                             Text(
@@ -250,10 +296,7 @@ fun ChessCoachApp(
                 CompactBottomNavBar(
                     tabs = tabs,
                     selectedIndex = if (showSettings) -1 else selectedTab,
-                    onSelect = { idx ->
-                        showSettings = false
-                        selectedTab = idx
-                    }
+                    onSelect = { idx -> selectTabWithCarryOver(idx) }
                 )
             }
         ) { innerPadding ->
@@ -298,7 +341,7 @@ private fun CompactBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(60.dp)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -317,9 +360,9 @@ private fun CompactBottomNavBar(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(48.dp)
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .width(46.dp)
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(13.dp))
                             .background(pillBg),
                         contentAlignment = Alignment.Center
                     ) {
@@ -327,10 +370,10 @@ private fun CompactBottomNavBar(
                             imageVector = tab.icon,
                             contentDescription = tab.label,
                             tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else fgColor,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = tab.label,
                         color = fgColor,

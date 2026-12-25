@@ -16,6 +16,7 @@ import com.chesscoach.core.chess.GameTree
 import com.chesscoach.core.chess.Move
 import com.chesscoach.core.chess.MoveGenerator
 import com.chesscoach.core.chess.MoveNode
+import com.chesscoach.core.chess.PgnCodec
 import com.chesscoach.core.chess.Position
 import com.chesscoach.core.chess.Square
 import com.chesscoach.core.chess.Variant
@@ -198,6 +199,24 @@ class PlayViewModel(
         _state.update { it.copy(flipped = !it.flipped) }
     }
 
+    fun hasMoves(): Boolean = tree.mainlineNodes().isNotEmpty()
+
+    fun currentPly(): Int = tree.pathTo(currentNode).size
+
+    fun exportCurrentGamePgn(): String {
+        val cfg = _state.value.config
+        if (!tree.headers.containsKey("White")) {
+            tree.headers["White"] = if (cfg.whiteIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
+        }
+        if (!tree.headers.containsKey("Black")) {
+            tree.headers["Black"] = if (cfg.blackIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
+        }
+        if (!tree.headers.containsKey("Result")) {
+            tree.headers["Result"] = "*"
+        }
+        return PgnCodec.export(tree, includeAnnotations = false)
+    }
+
     /**
      * Mid-game hot-swap: switch White/Black control between Human and AI at exact current ply.
      */
@@ -322,6 +341,8 @@ class PlayViewModel(
         val cfg = _state.value.config
         val incMs = if (cfg.untimed) 0L else cfg.incrementSec * 1000L
 
+        // Discard stale alternate lines after undo so exported PGN matches the played game exactly.
+        currentNode.children.clear()
         currentNode = tree.addMove(currentNode, move)
         val newPos = currentNode.positionAfter
         val history = tree.hashHistoryTo(currentNode)
