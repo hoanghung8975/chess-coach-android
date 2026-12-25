@@ -18,9 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +51,7 @@ import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
 import com.chesscoach.core.chess.FenCodec
+import com.chesscoach.core.chess.Move
 import com.chesscoach.core.chess.MoveGenerator
 import com.chesscoach.core.chess.Position
 import com.chesscoach.core.data.settings.AppLanguage
@@ -64,6 +67,8 @@ import java.time.LocalDate
 fun LearnScreen(
     viewModel: LearnViewModel,
     settings: AppSettings,
+    onOpenHelp: () -> Unit,
+    onOpenSettings: () -> Unit,
     onAnalyzeFen: (String) -> Unit
 ) {
     val s = LocalStrings.current
@@ -89,7 +94,7 @@ fun LearnScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { viewModel.closeLesson() }) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = s.prev)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.prev)
                 }
                 Text(
                     if (isVi) lesson.titleVi else lesson.titleEn,
@@ -140,6 +145,18 @@ fun LearnScreen(
     state.activeGuide?.let { guide ->
         val moves = viewModel.activeGuideMoves(guide, state.activeVariationId)
         val pos = viewModel.positionForGuide()
+        val guideLastMove = remember(state.guidePly, state.activeVariationId, guide.id) {
+            if (state.guidePly <= 0) null else {
+                var p = Position.initial()
+                var last: Move? = null
+                for (mNode in moves.take(state.guidePly)) {
+                    val mv = MoveGenerator.fromUci(p, mNode.uci) ?: break
+                    last = mv
+                    p = MoveGenerator.applyMove(p, mv)
+                }
+                last
+            }
+        }
         val curNote = moves.getOrNull(state.guidePly - 1)?.let { if (isVi) it.noteVi else it.noteEn }
             ?: if (isVi) guide.summaryVi else guide.summaryEn
         Column(
@@ -151,7 +168,7 @@ fun LearnScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { viewModel.closeGuide() }) { Icon(Icons.Default.ArrowBack, contentDescription = null) }
+                    IconButton(onClick = { viewModel.closeGuide() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                     Column {
                         Text("${guide.eco} • ${if (isVi) guide.nameVi else guide.nameEn}", fontWeight = FontWeight.Bold)
                     }
@@ -175,6 +192,7 @@ fun LearnScreen(
                 position = pos,
                 boardTheme = settings.boardTheme,
                 pieceSet = settings.pieceSet,
+                lastMove = guideLastMove,
                 interactive = false,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -212,13 +230,15 @@ fun LearnScreen(
     state.activeTrap?.let { trap ->
         val extra = if (state.trapShowRefutation) trap.refutationMoves else trap.trapMoves
         val allMoves = trap.setupMovesUci + extra.map { it.uci }
-        val pos = remember(state.trapPly, state.trapShowRefutation, trap.id) {
+        val (pos, trapLastMove) = remember(state.trapPly, state.trapShowRefutation, trap.id) {
             var p = Position.initial()
+            var last: Move? = null
             for (u in allMoves.take(state.trapPly)) {
                 val m = MoveGenerator.fromUci(p, u) ?: break
+                last = m
                 p = MoveGenerator.applyMove(p, m)
             }
-            p
+            p to last
         }
         val extraIdx = state.trapPly - trap.setupMovesUci.size - 1
         val note = if (extraIdx in extra.indices) {
@@ -234,7 +254,7 @@ fun LearnScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.closeTrap() }) { Icon(Icons.Default.ArrowBack, contentDescription = null) }
+                IconButton(onClick = { viewModel.closeTrap() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                 Text(if (isVi) trap.nameVi else trap.nameEn, fontWeight = FontWeight.Bold)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,6 +266,7 @@ fun LearnScreen(
                 boardTheme = settings.boardTheme,
                 pieceSet = settings.pieceSet,
                 flipped = trap.targetSide == "BLACK",
+                lastMove = trapLastMove,
                 interactive = false,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -276,7 +297,7 @@ fun LearnScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.closeFsrsReview() }) { Icon(Icons.Default.ArrowBack, contentDescription = null) }
+                IconButton(onClick = { viewModel.closeFsrsReview() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) }
                 Text("${s.fsrsDueToday} (${state.dueCards.size})", fontWeight = FontWeight.Bold)
             }
             if (card == null) {
@@ -368,16 +389,31 @@ fun LearnScreen(
 
     // Main Learn Hub
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            s.navLearn,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                s.navLearn,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Row {
+                IconButton(onClick = onOpenHelp) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help)
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = s.settings)
+                }
+            }
+        }
         TabRow(selectedTabIndex = state.selectedTab) {
-            Tab(selected = state.selectedTab == 0, onClick = { viewModel.selectTab(0) }, text = { Text(s.tabLessons) })
-            Tab(selected = state.selectedTab == 1, onClick = { viewModel.selectTab(1) }, text = { Text(s.tabOpenings) })
-            Tab(selected = state.selectedTab == 2, onClick = { viewModel.selectTab(2) }, text = { Text(s.tabTrapsFsrs) })
+            Tab(selected = state.selectedTab == 0, onClick = { viewModel.selectTab(0) }, text = { Text(s.tabLessons, maxLines = 1) })
+            Tab(selected = state.selectedTab == 1, onClick = { viewModel.selectTab(1) }, text = { Text(s.tabOpenings, maxLines = 1) })
+            Tab(selected = state.selectedTab == 2, onClick = { viewModel.selectTab(2) }, text = { Text(s.tabTrapsFsrs, maxLines = 1) })
         }
 
         when (state.selectedTab) {

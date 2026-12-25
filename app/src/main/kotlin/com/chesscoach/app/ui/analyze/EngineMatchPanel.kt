@@ -50,6 +50,7 @@ fun EngineMatchPanel(
             boardTheme = settings.boardTheme,
             pieceSet = settings.pieceSet,
             flipped = state.flipped,
+            lastMove = state.matchLastMove,
             interactive = false,
             modifier = Modifier.fillMaxWidth()
         )
@@ -91,14 +92,14 @@ fun EngineMatchPanel(
             onClick = { viewModel.updateMatchConfig(cfg.copy(chess960 = !cfg.chess960)) },
             label = { Text(s.chess960) }
         )
-        Text("${s.engineWhite}: Elo ${cfg.whiteElo} • ${s.depth} ${cfg.whiteDepth}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text("${s.engineWhite}: Elo ${cfg.whiteElo}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Slider(value = cfg.whiteElo.toFloat(), onValueChange = { viewModel.updateMatchConfig(cfg.copy(whiteElo = ((it / 50f).roundToInt() * 50).coerceIn(800, 3000))) }, valueRange = 800f..3000f)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BotStyle.entries.forEach { st ->
                 FilterChip(selected = cfg.whiteStyle == st, onClick = { viewModel.updateMatchConfig(cfg.copy(whiteStyle = st)) }, label = { Text(s.botStyleLabel(st), fontSize = 11.sp) })
             }
         }
-        Text("${s.engineBlack}: Elo ${cfg.blackElo} • ${s.depth} ${cfg.blackDepth}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text("${s.engineBlack}: Elo ${cfg.blackElo}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
         Slider(value = cfg.blackElo.toFloat(), onValueChange = { viewModel.updateMatchConfig(cfg.copy(blackElo = ((it / 50f).roundToInt() * 50).coerceIn(800, 3000))) }, valueRange = 800f..3000f)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             BotStyle.entries.forEach { st ->

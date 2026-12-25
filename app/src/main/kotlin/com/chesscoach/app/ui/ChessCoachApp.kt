@@ -1,25 +1,36 @@
 package com.chesscoach.app.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,15 +39,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.chesscoach.app.di.AppContainer
 import com.chesscoach.app.di.PendingHandoff
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.analyze.AnalyzeScreen
 import com.chesscoach.app.ui.analyze.AnalyzeViewModel
+import com.chesscoach.app.ui.components.MoveQualityLegendDialog
+import com.chesscoach.app.ui.components.OnboardingDialog
+import com.chesscoach.app.ui.components.ScreenHelpDialog
 import com.chesscoach.app.ui.history.HistoryScreen
 import com.chesscoach.app.ui.history.HistoryViewModel
 import com.chesscoach.app.ui.learn.LearnScreen
@@ -47,15 +69,18 @@ import com.chesscoach.app.ui.puzzles.PuzzlesScreen
 import com.chesscoach.app.ui.puzzles.PuzzlesViewModel
 import com.chesscoach.app.ui.settings.SettingsScreen
 import com.chesscoach.core.data.settings.AppSettings
+import kotlinx.coroutines.launch
 
 private data class NavTab(val label: String, val icon: ImageVector)
 
 @Composable
 fun ChessCoachApp(
     container: AppContainer,
-    settings: AppSettings
+    settings: AppSettings,
+    settingsLoaded: Boolean = true
 ) {
     val s = LocalStrings.current
+    val scope = rememberCoroutineScope()
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     val playVm = remember { PlayViewModel(container.enginePool, container.gameRepository, container.bleController) }
@@ -88,10 +113,18 @@ fun ChessCoachApp(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
+    var showOnboarding by remember { mutableStateOf(false) }
+    var checkedAutoOnboarding by remember { mutableStateOf(false) }
+    var helpTabIndex by remember { mutableStateOf<Int?>(null) }
+    var showSymbolLegend by remember { mutableStateOf(false) }
 
-    // Keep analyze engine defaults synced with persisted settings.
-    LaunchedEffect(settings.engineDepth, settings.engineThreads, settings.engineHashMb, settings.engineMultiPv) {
-        analyzeVm.applyEngineDefaults(settings.engineDepth, settings.engineThreads, settings.engineHashMb, settings.engineMultiPv)
+    LaunchedEffect(settingsLoaded, settings.hasSeenOnboarding) {
+        if (settingsLoaded && !checkedAutoOnboarding) {
+            checkedAutoOnboarding = true
+            if (!settings.hasSeenOnboarding) {
+                showOnboarding = true
+            }
+        }
     }
 
     val pending by container.pendingHandoff.collectAsState()
@@ -124,7 +157,7 @@ fun ChessCoachApp(
 
     val tabs = listOf(
         NavTab(s.navPlay, Icons.Default.SportsEsports),
-        NavTab(s.navLearn, Icons.Default.MenuBook),
+        NavTab(s.navLearn, Icons.AutoMirrored.Filled.MenuBook),
         NavTab(s.navPuzzles, Icons.Default.Extension),
         NavTab(s.navAnalyze, Icons.Default.Analytics),
         NavTab(s.navHistory, Icons.Default.History)
@@ -136,7 +169,11 @@ fun ChessCoachApp(
                 settings = settings,
                 settingsRepository = container.settingsRepository,
                 bleController = container.bleController,
-                onEngineDefaultsChanged = { d, t, h, pv -> analyzeVm.applyEngineDefaults(d, t, h, pv) },
+                onReplayOnboarding = {
+                    showSettings = false
+                    showOnboarding = true
+                },
+                onOpenSymbolLegend = { showSymbolLegend = true },
                 onBack = { showSettings = false }
             )
         } else {
@@ -145,29 +182,38 @@ fun ChessCoachApp(
                     viewModel = playVm,
                     settings = settings,
                     onOpenSettings = { showSettings = true },
+                    onOpenHelp = { helpTabIndex = 0 },
+                    onOpenSymbolLegend = { showSymbolLegend = true },
                     onOpenReview = { container.emitHandoff(PendingHandoff.OpenReview(it)) },
                     onAnalyzeFen = { container.emitHandoff(PendingHandoff.OpenAnalysisFen(it)) }
                 )
                 1 -> LearnScreen(
                     viewModel = learnVm,
                     settings = settings,
+                    onOpenHelp = { helpTabIndex = 1 },
+                    onOpenSettings = { showSettings = true },
                     onAnalyzeFen = { container.emitHandoff(PendingHandoff.OpenAnalysisFen(it)) }
                 )
                 2 -> PuzzlesScreen(
                     viewModel = puzzlesVm,
                     settings = settings,
+                    onOpenHelp = { helpTabIndex = 2 },
+                    onOpenSettings = { showSettings = true },
                     onAnalyzeFen = { container.emitHandoff(PendingHandoff.OpenAnalysisFen(it)) }
                 )
                 3 -> AnalyzeScreen(
                     viewModel = analyzeVm,
                     settings = settings,
                     onOpenSettings = { showSettings = true },
+                    onOpenHelp = { helpTabIndex = 3 },
+                    onOpenSymbolLegend = { showSymbolLegend = true },
                     onContinueVsAi = { fen, v -> container.emitHandoff(PendingHandoff.ContinueVsAi(fen, v)) },
                     onSearchFenHistory = { container.emitHandoff(PendingHandoff.SearchHistoryFen(it)) }
                 )
                 4 -> HistoryScreen(
                     viewModel = historyVm,
                     onOpenSettings = { showSettings = true },
+                    onOpenHelp = { helpTabIndex = 4 },
                     onOpenReview = { container.emitHandoff(PendingHandoff.OpenReview(it)) },
                     onOpenAnalyze = { id, ply -> container.emitHandoff(PendingHandoff.OpenAnalysisGame(id, ply)) }
                 )
@@ -183,7 +229,15 @@ fun ChessCoachApp(
                         selected = !showSettings && selectedTab == idx,
                         onClick = { showSettings = false; selectedTab = idx },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, maxLines = 1) }
+                        label = {
+                            Text(
+                                tab.label,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     )
                 }
             }
@@ -193,19 +247,102 @@ fun ChessCoachApp(
         Scaffold(
             modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             bottomBar = {
-                NavigationBar {
-                    tabs.forEachIndexed { idx, tab ->
-                        NavigationBarItem(
-                            selected = !showSettings && selectedTab == idx,
-                            onClick = { showSettings = false; selectedTab = idx },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label, maxLines = 1) }
-                        )
+                CompactBottomNavBar(
+                    tabs = tabs,
+                    selectedIndex = if (showSettings) -1 else selectedTab,
+                    onSelect = { idx ->
+                        showSettings = false
+                        selectedTab = idx
                     }
-                }
+                )
             }
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) { screenBody() }
+        }
+    }
+
+    if (showOnboarding) {
+        OnboardingDialog(
+            onFinish = {
+                showOnboarding = false
+                scope.launch { container.settingsRepository.setHasSeenOnboarding(true) }
+            }
+        )
+    }
+
+    helpTabIndex?.let { tab ->
+        ScreenHelpDialog(
+            tabIndex = tab,
+            onDismiss = { helpTabIndex = null },
+            onOpenSymbolGuide = { showSymbolLegend = true },
+            onReplayOnboarding = { showOnboarding = true }
+        )
+    }
+
+    if (showSymbolLegend) {
+        MoveQualityLegendDialog(onDismiss = { showSymbolLegend = false })
+    }
+}
+
+@Composable
+private fun CompactBottomNavBar(
+    tabs: List<NavTab>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit
+) {
+    Surface(
+        tonalElevation = 3.dp,
+        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            tabs.forEachIndexed { idx, tab ->
+                val selected = idx == selectedIndex
+                val fgColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                val pillBg = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onSelect(idx) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(pillBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = tab.icon,
+                            contentDescription = tab.label,
+                            tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else fgColor,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = tab.label,
+                        color = fgColor,
+                        fontSize = 10.sp,
+                        letterSpacing = (-0.2).sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package com.chesscoach.app.i18n
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.chesscoach.core.bot.BotStyle
 import com.chesscoach.core.data.settings.AppLanguage
+import com.chesscoach.core.data.settings.PieceSetId
 import com.chesscoach.core.review.GamePhase
 import com.chesscoach.core.review.MoveQuality
 
@@ -202,7 +203,23 @@ data class AppStrings(
     val done: String,
     val plyLabel: String,
     val engineOff: String,
-    val save: String
+    val save: String,
+    // Guides, Onboarding & UX polish
+    val help: String,
+    val userGuide: String,
+    val replayOnboarding: String,
+    val symbolGuide: String,
+    val symbolGuideShort: String,
+    val aiCoachSuggestions: String,
+    val aiReady: String,
+    val aiAnalyzing: String,
+    val aiPaused: String,
+    val tapMoveToPreview: String,
+    val tapOrDragToStart: String,
+    val skip: String,
+    val startPlaying: String,
+    val back: String,
+    val helpAndGuides: String
 ) {
     fun botStyleLabel(style: BotStyle): String = when (language) {
         AppLanguage.VI -> when (style) {
@@ -243,6 +260,59 @@ data class AppStrings(
             MoveQuality.MISTAKE -> "Mistake"
             MoveQuality.MISS -> "Miss"
             MoveQuality.BLUNDER -> "Blunder"
+        }
+    }
+
+    fun moveQualityDesc(q: MoveQuality): String = when (language) {
+        AppLanguage.VI -> when (q) {
+            MoveQuality.BRILLIANT -> "Nước đi hy sinh táo bạo và rất sâu sắc, khó tìm thấy ngay cả với người chơi giỏi."
+            MoveQuality.GREAT -> "Nước đi duy nhất giữ lợi thế hoặc lật ngược thế cờ trong tình huống khó."
+            MoveQuality.BEST -> "Nước đi mạnh nhất theo phân tích ở thế cờ hiện tại."
+            MoveQuality.EXCELLENT -> "Nước đi rất mạnh, gần như tương đương với phương án tối ưu."
+            MoveQuality.GOOD -> "Nước đi ổn định, giữ vững thế trận mà không mắc lỗi đáng kể."
+            MoveQuality.BOOK -> "Nước đi thuộc lý thuyết khai cuộc kinh điển đã được kiểm chứng."
+            MoveQuality.INACCURACY -> "Nước đi hơi yếu, làm giảm nhẹ lợi thế hoặc tạo cơ hội nhỏ cho đối thủ."
+            MoveQuality.MISTAKE -> "Nước đi sai khá rõ, khiến bạn mất ưu thế đáng kể hoặc rơi vào thế khó."
+            MoveQuality.MISS -> "Bỏ lỡ cơ hội chiến thuật lớn hoặc đòn thắng rõ ràng ngay trước mắt."
+            MoveQuality.BLUNDER -> "Sai lầm nghiêm trọng có thể làm mất quân lớn, dính chiếu hết hoặc thua ván cờ."
+        }
+        AppLanguage.EN -> when (q) {
+            MoveQuality.BRILLIANT -> "A bold, hard-to-find sacrifice that maintains or wins a big advantage."
+            MoveQuality.GREAT -> "The only critical move that saves the game or seizes a decisive edge."
+            MoveQuality.BEST -> "The strongest available move in this position."
+            MoveQuality.EXCELLENT -> "A very strong move, nearly equal to the top choice."
+            MoveQuality.GOOD -> "A solid move that keeps your position healthy."
+            MoveQuality.BOOK -> "A standard theoretical opening move."
+            MoveQuality.INACCURACY -> "A slightly imprecise move that slips away a small edge."
+            MoveQuality.MISTAKE -> "A clear error that hands significant advantage to your opponent."
+            MoveQuality.MISS -> "Missed a major tactical shot or winning opportunity."
+            MoveQuality.BLUNDER -> "A severe mistake that drops heavy material, allows mate, or loses the game."
+        }
+    }
+
+    fun pieceSetLabel(id: PieceSetId): String = when (language) {
+        AppLanguage.VI -> when (id) {
+            PieceSetId.CLASSIC -> "Cổ điển"
+            PieceSetId.NEO -> "Hiện đại"
+            PieceSetId.HIGH_CONTRAST -> "Tương phản cao"
+        }
+        AppLanguage.EN -> when (id) {
+            PieceSetId.CLASSIC -> "Classic"
+            PieceSetId.NEO -> "Modern"
+            PieceSetId.HIGH_CONTRAST -> "High Contrast"
+        }
+    }
+
+    fun pieceSetSubtitle(id: PieceSetId): String = when (language) {
+        AppLanguage.VI -> when (id) {
+            PieceSetId.CLASSIC -> "Staunton gỗ & ngà"
+            PieceSetId.NEO -> "Phẳng tối giản"
+            PieceSetId.HIGH_CONTRAST -> "Viền đậm dễ nhìn"
+        }
+        AppLanguage.EN -> when (id) {
+            PieceSetId.CLASSIC -> "Carved Staunton"
+            PieceSetId.NEO -> "Minimalist Flat"
+            PieceSetId.HIGH_CONTRAST -> "Bold Tournament"
         }
     }
 
@@ -446,7 +516,22 @@ val VietnameseStrings = AppStrings(
     done = "Xong",
     plyLabel = "Nước",
     engineOff = "Stockfish chưa sẵn sàng",
-    save = "Lưu"
+    save = "Lưu",
+    help = "Hướng dẫn",
+    userGuide = "Hướng dẫn sử dụng",
+    replayOnboarding = "Xem hướng dẫn người mới",
+    symbolGuide = "Bảng chú giải ký hiệu",
+    symbolGuideShort = "Ký hiệu (?)",
+    aiCoachSuggestions = "Gợi ý từ HLV AI",
+    aiReady = "Sẵn sàng",
+    aiAnalyzing = "Đang phân tích...",
+    aiPaused = "Đang tắt",
+    tapMoveToPreview = "Chạm vào nước đi để thử trên bàn cờ",
+    tapOrDragToStart = "Chạm hoặc kéo quân cờ để đi nước đầu tiên",
+    skip = "Bỏ qua",
+    startPlaying = "Bắt đầu chơi!",
+    back = "Quay lại",
+    helpAndGuides = "Trợ giúp & Hướng dẫn"
 )
 
 val EnglishStrings = AppStrings(
@@ -635,7 +720,22 @@ val EnglishStrings = AppStrings(
     done = "Done",
     plyLabel = "Ply",
     engineOff = "Stockfish unavailable",
-    save = "Save"
+    save = "Save",
+    help = "Help",
+    userGuide = "User Guide",
+    replayOnboarding = "Replay Getting Started Guide",
+    symbolGuide = "Move Symbol Legend",
+    symbolGuideShort = "Symbols (?)",
+    aiCoachSuggestions = "AI Coach Suggestions",
+    aiReady = "Ready",
+    aiAnalyzing = "Analyzing...",
+    aiPaused = "Paused",
+    tapMoveToPreview = "Tap any move to preview on the board",
+    tapOrDragToStart = "Tap or drag a piece to make a move",
+    skip = "Skip",
+    startPlaying = "Start Playing!",
+    back = "Back",
+    helpAndGuides = "Help & Guides"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings =

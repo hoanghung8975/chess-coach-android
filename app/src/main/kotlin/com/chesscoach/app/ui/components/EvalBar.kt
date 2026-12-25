@@ -3,6 +3,7 @@ package com.chesscoach.app.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,9 +54,10 @@ fun EvalBar(
     if (vertical) {
         Box(
             modifier = modifier
-                .width(26.dp)
+                .width(24.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color(0xFF1F2937))
+                .border(1.dp, Color(0x3394A3B8), RoundedCornerShape(6.dp))
         ) {
             Box(
                 modifier = Modifier
@@ -85,9 +87,10 @@ fun EvalBar(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(22.dp)
+                .height(18.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color(0xFF1F2937))
+                .border(1.dp, Color(0x3394A3B8), RoundedCornerShape(6.dp))
         ) {
             Box(
                 modifier = Modifier

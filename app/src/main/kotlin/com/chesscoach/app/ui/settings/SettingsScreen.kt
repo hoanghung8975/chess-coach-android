@@ -9,20 +9,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,7 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,11 +51,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.drawChessPiece
 import com.chesscoach.app.ui.theme.BoardPalettes
+import com.chesscoach.app.ui.theme.paletteFor
 import com.chesscoach.core.ble.BleConnectionState
 import com.chesscoach.core.ble.ElectronicBoardController
 import com.chesscoach.core.chess.Color as ChessColor
@@ -64,7 +70,6 @@ import com.chesscoach.core.data.settings.PieceSetId
 import com.chesscoach.core.data.settings.SettingsRepository
 import com.chesscoach.core.data.settings.ThemeMode
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,7 +77,8 @@ fun SettingsScreen(
     settings: AppSettings,
     settingsRepository: SettingsRepository,
     bleController: ElectronicBoardController,
-    onEngineDefaultsChanged: (Int, Int, Int, Int) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onOpenSymbolLegend: () -> Unit,
     onBack: () -> Unit
 ) {
     val s = LocalStrings.current
@@ -82,6 +88,8 @@ fun SettingsScreen(
     val connectedName by bleController.connectedBoardName.collectAsState()
     val battery by bleController.batteryStatus.collectAsState()
     var showLicenseDialog by remember { mutableStateOf(false) }
+
+    val boardPalette = paletteFor(settings.boardTheme)
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -97,7 +105,9 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = null) }
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = s.back)
+            }
             Text(s.settings, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
 
@@ -147,7 +157,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .border(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
+                                    .border(if (selected) 2.5.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp))
                             ) {
                                 val half = size.width / 2f
                                 drawRect(pal.light, Offset.Zero, Size(half, half))
@@ -155,34 +165,74 @@ fun SettingsScreen(
                                 drawRect(pal.dark, Offset(0f, half), Size(half, half))
                                 drawRect(pal.light, Offset(half, half), Size(half, half))
                             }
-                            Text(pal.label, fontSize = 11.sp)
+                            Text(pal.label, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                         }
                     }
                 }
             }
         }
 
-        // Piece Sets (3)
+        // Piece Sets (3 visually distinct cards with King / Knight / Queen preview on current board theme)
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(s.pieceSet, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     PieceSetId.entries.forEach { ps ->
                         val selected = ps == settings.pieceSet
-                        Box(
+                        Column(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                )
+                                .border(
+                                    width = if (selected) 2.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                                    shape = RoundedCornerShape(12.dp)
+                                )
                                 .clickable { scope.launch { settingsRepository.setPieceSet(ps) } }
-                                .padding(10.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Canvas(Modifier.size(38.dp)) {
-                                    drawChessPiece(Piece(ChessColor.WHITE, PieceType.KNIGHT), Offset.Zero, size.width, ps)
-                                }
-                                Text(ps.name.replace('_', ' '), fontSize = 10.sp)
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                            ) {
+                                val cellW = size.width / 3f
+                                drawRect(boardPalette.light, Offset(0f, 0f), Size(cellW, size.height))
+                                drawRect(boardPalette.dark, Offset(cellW, 0f), Size(cellW, size.height))
+                                drawRect(boardPalette.light, Offset(cellW * 2f, 0f), Size(cellW, size.height))
+                                val pieceSize = minOf(cellW, size.height)
+                                val topPad = (size.height - pieceSize) / 2f
+                                val sidePad = (cellW - pieceSize) / 2f
+                                drawChessPiece(Piece(ChessColor.WHITE, PieceType.KING), Offset(sidePad, topPad), pieceSize, ps)
+                                drawChessPiece(Piece(ChessColor.BLACK, PieceType.KNIGHT), Offset(cellW + sidePad, topPad), pieceSize, ps)
+                                drawChessPiece(Piece(ChessColor.WHITE, PieceType.QUEEN), Offset(cellW * 2f + sidePad, topPad), pieceSize, ps)
                             }
+                            Text(
+                                s.pieceSetLabel(ps),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                s.pieceSetSubtitle(ps),
+                                fontSize = 9.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -203,40 +253,20 @@ fun SettingsScreen(
             }
         }
 
-        // Stockfish 19 Defaults
+        // Help & Guides
         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(s.engineDefaults, fontWeight = FontWeight.Bold)
-                Text("${s.depth}: ${settings.engineDepth}")
-                Slider(
-                    value = settings.engineDepth.toFloat(),
-                    onValueChange = {
-                        val d = it.roundToInt().coerceIn(8, 24)
-                        scope.launch { settingsRepository.setEngineDefaults(d, settings.engineThreads, settings.engineHashMb, settings.engineMultiPv) }
-                        onEngineDefaultsChanged(d, settings.engineThreads, settings.engineHashMb, settings.engineMultiPv)
-                    },
-                    valueRange = 8f..24f
-                )
-                Text("${s.threads}: ${settings.engineThreads}")
-                Slider(
-                    value = settings.engineThreads.toFloat(),
-                    onValueChange = {
-                        val t = it.roundToInt().coerceIn(1, 4)
-                        scope.launch { settingsRepository.setEngineDefaults(settings.engineDepth, t, settings.engineHashMb, settings.engineMultiPv) }
-                        onEngineDefaultsChanged(settings.engineDepth, t, settings.engineHashMb, settings.engineMultiPv)
-                    },
-                    valueRange = 1f..4f
-                )
-                Text("${s.multiPv}: ${settings.engineMultiPv}")
-                Slider(
-                    value = settings.engineMultiPv.toFloat(),
-                    onValueChange = {
-                        val pv = it.roundToInt().coerceIn(1, 5)
-                        scope.launch { settingsRepository.setEngineDefaults(settings.engineDepth, settings.engineThreads, settings.engineHashMb, pv) }
-                        onEngineDefaultsChanged(settings.engineDepth, settings.engineThreads, settings.engineHashMb, pv)
-                    },
-                    valueRange = 1f..5f
-                )
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(s.helpAndGuides, fontWeight = FontWeight.Bold)
+                OutlinedButton(onClick = onReplayOnboarding, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(s.replayOnboarding)
+                }
+                OutlinedButton(onClick = onOpenSymbolLegend, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(s.symbolGuide)
+                }
             }
         }
 
@@ -275,6 +305,7 @@ fun SettingsScreen(
         OutlinedButton(onClick = { showLicenseDialog = true }, modifier = Modifier.fillMaxWidth()) {
             Text(s.aboutLicenses)
         }
+        Spacer(Modifier.height(8.dp))
     }
 
     if (showLicenseDialog) {

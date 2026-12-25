@@ -19,10 +19,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as ChessCoachApplication).container
         setContent {
-            val settings by container.settingsRepository.settingsFlow.collectAsState(initial = AppSettings())
+            val loadedSettings by container.settingsRepository.settingsFlow.collectAsState(initial = null)
+            val settings = loadedSettings ?: AppSettings()
             CompositionLocalProvider(LocalStrings provides stringsFor(settings.language)) {
                 ChessCoachTheme(themeMode = settings.themeMode) {
-                    ChessCoachApp(container = container, settings = settings)
+                    ChessCoachApp(
+                        container = container,
+                        settings = settings,
+                        settingsLoaded = loadedSettings != null
+                    )
                 }
             }
         }

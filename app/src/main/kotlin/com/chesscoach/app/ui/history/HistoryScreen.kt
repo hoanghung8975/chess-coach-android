@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -51,6 +52,7 @@ import com.chesscoach.app.i18n.LocalStrings
 fun HistoryScreen(
     viewModel: HistoryViewModel,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
     onOpenReview: (Long) -> Unit,
     onOpenAnalyze: (Long, Int?) -> Unit
 ) {
@@ -71,11 +73,12 @@ fun HistoryScreen(
         context.startActivity(Intent.createChooser(sendIntent, title))
     }
 
-    Column(modifier = Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(s.navHistory, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Row {
-                TextButton(onClick = { showFenDialog = true }) { Text(s.searchByFen) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showFenDialog = true }) { Text(s.searchByFen, fontSize = 12.sp) }
+                IconButton(onClick = onOpenHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help) }
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = s.settings) }
             }
         }

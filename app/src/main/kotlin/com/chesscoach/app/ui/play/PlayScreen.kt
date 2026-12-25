@@ -2,6 +2,7 @@ package com.chesscoach.app.ui.play
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,18 +16,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -39,10 +43,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -53,19 +58,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
 import com.chesscoach.app.ui.components.EvalBar
+import com.chesscoach.app.ui.components.MoveQualityBadgeCircle
 import com.chesscoach.app.ui.components.PlayerClockRow
 import com.chesscoach.app.ui.components.SquareBadge
 import com.chesscoach.app.ui.theme.qualityColor
 import com.chesscoach.core.bot.BotStyle
 import com.chesscoach.core.chess.Color as ChessColor
+import com.chesscoach.core.chess.FenCodec
 import com.chesscoach.core.chess.GameStatus
 import com.chesscoach.core.data.settings.AppSettings
 import com.chesscoach.core.review.MoveQuality
@@ -77,6 +86,8 @@ fun PlayScreen(
     viewModel: PlayViewModel,
     settings: AppSettings,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenSymbolLegend: () -> Unit,
     onOpenReview: (Long) -> Unit,
     onAnalyzeFen: (String) -> Unit
 ) {
@@ -86,6 +97,11 @@ fun PlayScreen(
     val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     var showControlDialog by remember { mutableStateOf(false) }
+    val moveScroll = rememberScrollState()
+
+    LaunchedEffect(state.movesSan.size) {
+        moveScroll.animateScrollTo(moveScroll.maxValue)
+    }
 
     val arrows = remember(state.hintMove, state.threatMove, state.config.showArrows) {
         buildList {
@@ -98,14 +114,14 @@ fun PlayScreen(
 
     val topIsWhite = state.flipped
     val topName = if (topIsWhite) {
-        if (state.config.whiteIsAi) "Stockfish ${state.config.botElo}" else s.white
+        if (state.config.whiteIsAi) "AI • Elo ${state.config.botElo}" else s.white
     } else {
-        if (state.config.blackIsAi) "Stockfish ${state.config.botElo}" else s.black
+        if (state.config.blackIsAi) "AI • Elo ${state.config.botElo}" else s.black
     }
     val botName = if (topIsWhite) {
-        if (state.config.blackIsAi) "Stockfish ${state.config.botElo}" else s.black
+        if (state.config.blackIsAi) "AI • Elo ${state.config.botElo}" else s.black
     } else {
-        if (state.config.whiteIsAi) "Stockfish ${state.config.botElo}" else s.white
+        if (state.config.whiteIsAi) "AI • Elo ${state.config.botElo}" else s.white
     }
     val topBadge = if (state.isBotThinking && (state.position.sideToMove == ChessColor.WHITE) == topIsWhite) s.thinking else null
     val bottomBadge = if (state.isBotThinking && (state.position.sideToMove == ChessColor.WHITE) != topIsWhite) s.thinking else null
@@ -137,89 +153,160 @@ fun PlayScreen(
                     fontSize = 12.sp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(Color(0x33F59E0B))
-                        .padding(8.dp)
+                        .padding(horizontal = 10.dp, vertical = 7.dp)
                 )
             }
 
-            // Compact move strip
-            if (state.movesSan.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Fixed-height move strip (prevents vertical layout jumps)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(34.dp)
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart
                 ) {
-                    state.movesSan.chunked(2).forEachIndexed { idx, pair ->
-                        val text = if (pair.size == 2) "${idx + 1}. ${pair[0]} ${pair[1]}" else "${idx + 1}. ${pair[0]}"
-                        Text(text = text, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.movesSan.isEmpty()) {
+                        Text(
+                            text = s.tapOrDragToStart,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(moveScroll),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            state.movesSan.chunked(2).forEachIndexed { idx, pair ->
+                                val text = if (pair.size == 2) "${idx + 1}. ${pair[0]} ${pair[1]}" else "${idx + 1}. ${pair[0]}"
+                                Text(
+                                    text = text,
+                                    fontSize = 12.sp,
+                                    color = if (idx == (state.movesSan.size - 1) / 2) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (idx == (state.movesSan.size - 1) / 2) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Primary action buttons row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+            // Unified Labeled Action Dock
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = { viewModel.openSetupSheet(true) }) {
-                    Icon(Icons.Default.Add, contentDescription = s.newGame)
-                }
-                IconButton(onClick = { showControlDialog = true }) {
-                    Icon(Icons.Default.SwapHoriz, contentDescription = s.switchControl)
-                }
-                IconButton(onClick = { viewModel.requestHint() }) {
-                    Icon(Icons.Default.Lightbulb, contentDescription = s.hint)
-                }
-                IconButton(onClick = { viewModel.undo() }) {
-                    Icon(Icons.Default.Undo, contentDescription = s.undo)
-                }
-                IconButton(onClick = { viewModel.toggleFlip() }) {
-                    Icon(Icons.Default.ScreenRotation, contentDescription = s.flip)
-                }
-                IconButton(onClick = { viewModel.resign() }) {
-                    Icon(Icons.Default.Flag, contentDescription = s.resign)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    DockActionButton(Icons.Default.Add, s.newGame, Modifier.weight(1f)) { viewModel.openSetupSheet(true) }
+                    DockActionButton(Icons.Default.SwapHoriz, s.switchControl, Modifier.weight(1f)) { showControlDialog = true }
+                    DockActionButton(Icons.Default.Lightbulb, s.hint, Modifier.weight(1f)) { viewModel.requestHint() }
+                    DockActionButton(Icons.AutoMirrored.Filled.Undo, s.undo, Modifier.weight(1f)) { viewModel.undo() }
+                    DockActionButton(Icons.Default.ScreenRotation, s.flip, Modifier.weight(1f)) { viewModel.toggleFlip() }
+                    DockActionButton(Icons.Default.Flag, s.resign, Modifier.weight(1f)) { viewModel.resign() }
                 }
             }
 
-            // Quick chips for coach aids
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            // Tidy Coach Assistant Card
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                FilterChip(
-                    selected = state.config.blunderAlert,
-                    onClick = { viewModel.toggleCoachSetting(blunderAlert = !state.config.blunderAlert) },
-                    label = { Text(s.blunderAlert, fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = state.config.showEvalBar,
-                    onClick = { viewModel.toggleCoachSetting(showEvalBar = !state.config.showEvalBar) },
-                    label = { Text(s.showEvalBar, fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = state.config.showArrows,
-                    onClick = { viewModel.toggleCoachSetting(showArrows = !state.config.showArrows) },
-                    label = { Text(s.showArrows, fontSize = 12.sp) }
-                )
-                state.lastMoveQuality?.let { q ->
-                    Text(
-                        text = "${s.moveQualityLabel(q)} ${q.symbol}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        modifier = Modifier
-                            .align(Alignment.CenterVertically)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(qualityColor(q))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(s.coachAids, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            state.lastMoveQuality?.let { q ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .clickable { onOpenSymbolLegend() }
+                                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                                ) {
+                                    MoveQualityBadgeCircle(q, size = 18.dp)
+                                    Text(
+                                        s.moveQualityLabel(q),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable { onAnalyzeFen(FenCodec.toFen(state.position)) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Analytics,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                s.analyzeNow,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1
+                            )
+                        }
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        FilterChip(
+                            selected = state.config.blunderAlert,
+                            onClick = { viewModel.toggleCoachSetting(blunderAlert = !state.config.blunderAlert) },
+                            label = { Text(s.blunderAlert, fontSize = 11.sp, maxLines = 1) }
+                        )
+                        FilterChip(
+                            selected = state.config.showEvalBar,
+                            onClick = { viewModel.toggleCoachSetting(showEvalBar = !state.config.showEvalBar) },
+                            label = { Text(s.showEvalBar, fontSize = 11.sp, maxLines = 1) }
+                        )
+                        FilterChip(
+                            selected = state.config.showArrows,
+                            onClick = { viewModel.toggleCoachSetting(showArrows = !state.config.showArrows) },
+                            label = { Text(s.showArrows, fontSize = 11.sp, maxLines = 1) }
+                        )
+                    }
                 }
             }
 
@@ -241,9 +328,7 @@ fun PlayScreen(
                         Text("${s.gameOver}: $reason", fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                onClick = {
-                                    state.savedGameId?.let(onOpenReview)
-                                },
+                                onClick = { state.savedGameId?.let(onOpenReview) },
                                 enabled = state.savedGameId != null
                             ) { Text(s.coachReview) }
                             OutlinedButton(onClick = { viewModel.openSetupSheet(true) }) { Text(s.newGame) }
@@ -257,9 +342,9 @@ fun PlayScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
     ) {
-        // Header row
+        // Slim Header row
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -272,7 +357,7 @@ fun PlayScreen(
                         "960",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.secondary)
@@ -281,8 +366,8 @@ fun PlayScreen(
                 }
             }
             Row {
-                TextButton(onClick = { onAnalyzeFen(com.chesscoach.core.chess.FenCodec.toFen(state.position)) }) {
-                    Text(s.analyzeNow)
+                IconButton(onClick = onOpenHelp) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help)
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Default.Settings, contentDescription = s.settings)
@@ -349,6 +434,7 @@ fun PlayScreen(
                     badgeText = bottomBadge
                 )
                 controlsContent()
+                Spacer(Modifier.height(6.dp))
             }
         }
     }
@@ -365,7 +451,17 @@ fun PlayScreen(
                 )
             },
             text = {
-                Text("${s.moveQualityLabel(warn.quality)} (-${warn.winPctDrop.roundToInt()}%). ${s.bestMoveLabel}: ${warn.bestMoveUci}")
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MoveQualityBadgeCircle(warn.quality, size = 26.dp)
+                        Text(
+                            "${s.moveQualityLabel(warn.quality)} (${warn.quality.symbol}) • -${warn.winPctDrop.roundToInt()}%",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(s.moveQualityDesc(warn.quality), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${s.bestMoveLabel}: ${warn.bestMoveUci}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
             },
             confirmButton = {
                 Button(onClick = { viewModel.cancelBlunderTakeBack() }) { Text(s.takeBack) }
@@ -501,5 +597,39 @@ fun PlayScreen(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+}
+
+@Composable
+internal fun DockActionButton(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            letterSpacing = (-0.2).sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

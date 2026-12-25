@@ -110,6 +110,7 @@ data class AnalyzeUiState(
     val matchConfig: EngineMatchConfig = EngineMatchConfig(),
     val matchRunning: Boolean = false,
     val matchPosition: Position = Position.initial(),
+    val matchLastMove: Move? = null,
     val matchMovesSan: List<String> = emptyList(),
     val matchStatus: GameStatus = GameStatus.IN_PROGRESS,
     val matchEvalWhiteCp: Int? = 0,
@@ -629,6 +630,7 @@ class AnalyzeViewModel(
         _state.update {
             it.copy(
                 matchPosition = start,
+                matchLastMove = null,
                 matchMovesSan = emptyList(),
                 matchStatus = GameStatus.IN_PROGRESS,
                 matchEvalWhiteCp = 0,
@@ -681,6 +683,7 @@ class AnalyzeViewModel(
                 _state.update {
                     it.copy(
                         matchPosition = curNode.positionAfter,
+                        matchLastMove = move,
                         matchMovesSan = matchTree.mainlineNodes().mapNotNull { n -> n.san },
                         matchEvalWhiteCp = top?.scoreCp?.let { cp -> if (isWhite) cp else -cp },
                         matchEvalWhiteMate = top?.scoreMate?.let { m -> if (isWhite) m else -m }

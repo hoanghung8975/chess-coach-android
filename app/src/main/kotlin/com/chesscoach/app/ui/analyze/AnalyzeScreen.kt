@@ -16,15 +16,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -36,7 +39,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -44,9 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
@@ -61,8 +63,10 @@ import com.chesscoach.app.ui.components.AdvantageGraph
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
 import com.chesscoach.app.ui.components.EvalBar
+import com.chesscoach.app.ui.components.MoveQualityBadgeCircle
 import com.chesscoach.app.ui.components.SquareBadge
 import com.chesscoach.app.ui.components.formatEval
+import com.chesscoach.app.ui.play.DockActionButton
 import com.chesscoach.app.ui.theme.qualityColor
 import com.chesscoach.core.chess.Color as ChessColor
 import com.chesscoach.core.chess.FenCodec
@@ -72,7 +76,6 @@ import com.chesscoach.core.chess.Variant
 import com.chesscoach.core.data.settings.AppLanguage
 import com.chesscoach.core.data.settings.AppSettings
 import com.chesscoach.core.review.MoveQuality
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -80,6 +83,8 @@ fun AnalyzeScreen(
     viewModel: AnalyzeViewModel,
     settings: AppSettings,
     onOpenSettings: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenSymbolLegend: () -> Unit,
     onContinueVsAi: (String, Variant) -> Unit,
     onSearchFenHistory: (String) -> Unit
 ) {
@@ -87,7 +92,6 @@ fun AnalyzeScreen(
     val state by viewModel.state.collectAsState()
     val isVi = settings.language == AppLanguage.VI
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-    var showEngineSettings by remember { mutableStateOf(false) }
 
     val evalByPly = remember(state.reviewReport) {
         state.reviewReport?.evaluations?.associateBy { it.ply }.orEmpty()
@@ -117,28 +121,43 @@ fun AnalyzeScreen(
                 Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
             }
 
-            // Navigation controls
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { viewModel.stepBack() }) { Icon(Icons.Default.ChevronLeft, contentDescription = s.prev) }
-                IconButton(onClick = { viewModel.stepForward() }) { Icon(Icons.Default.ChevronRight, contentDescription = s.next) }
-                IconButton(onClick = { viewModel.toggleFlip() }) { Icon(Icons.Default.ScreenRotation, contentDescription = s.flip) }
-                IconButton(onClick = { viewModel.toggleEngine() }) {
-                    Icon(if (state.engineEnabled) Icons.Default.Stop else Icons.Default.PlayArrow, contentDescription = "Engine")
-                }
-                TextButton(onClick = { onContinueVsAi(FenCodec.toFen(state.position), state.position.variant) }) {
-                    Text(s.continueVsAi, fontSize = 12.sp)
+            // Unified Labeled Transport Dock
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    DockActionButton(Icons.Default.ChevronLeft, s.prev, Modifier.weight(1f)) { viewModel.stepBack() }
+                    DockActionButton(Icons.Default.ChevronRight, s.next, Modifier.weight(1f)) { viewModel.stepForward() }
+                    DockActionButton(Icons.Default.ScreenRotation, s.flip, Modifier.weight(1f)) { viewModel.toggleFlip() }
+                    DockActionButton(
+                        icon = if (state.engineEnabled) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        label = s.ai,
+                        modifier = Modifier.weight(1f)
+                    ) { viewModel.toggleEngine() }
+                    DockActionButton(
+                        icon = Icons.Default.SportsEsports,
+                        label = if (isVi) "Đấu AI" else "Play AI",
+                        modifier = Modifier.weight(1f)
+                    ) { onContinueVsAi(FenCodec.toFen(state.position), state.position.variant) }
                 }
             }
 
-            // Active variation / move list chips
+            // Move strip
             if (state.activeBranchSan.isNotEmpty() || state.mainlineNodes.isNotEmpty()) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surface)
                         .horizontalScroll(rememberScrollState())
-                        .padding(6.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     state.mainlineNodes.forEach { node ->
@@ -151,7 +170,7 @@ fun AnalyzeScreen(
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             color = when {
                                 selected -> MaterialTheme.colorScheme.onPrimary
-                                qColor != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.BRILLIANT, MoveQuality.GREAT) -> qColor
+                                qColor != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS, MoveQuality.BRILLIANT, MoveQuality.GREAT) -> qColor
                                 else -> MaterialTheme.colorScheme.onSurface
                             },
                             modifier = Modifier
@@ -170,23 +189,102 @@ fun AnalyzeScreen(
                 }
             }
 
+            // Current Move Coach Banner (explains active move badge clearly)
+            curEval?.let { ev ->
+                val sym = if (ev.quality == MoveQuality.BOOK) "B" else ev.quality.symbol
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                MoveQualityBadgeCircle(ev.quality, size = 24.dp)
+                                Text(
+                                    "${ev.san} — ${s.moveQualityLabel(ev.quality)} ($sym)",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                s.symbolGuideShort,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                                    .clickable { onOpenSymbolLegend() }
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                        val explanation = if (isVi) ev.coachExplanationVi else ev.coachExplanationEn
+                        if (explanation.isNotBlank()) {
+                            Text(explanation, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
             if (state.mode == AnalyzeMode.LIVE) {
-                // MultiPV interactive lines
+                // Clean User-Friendly AI Suggestions Card (zero Stockfish technical jargon)
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("Stockfish 19 • ${s.depth} ${state.currentDepth}/${state.depth}", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            TextButton(onClick = { showEngineSettings = true }) { Text("${s.depth}/${s.threads}/${s.multiPv}", fontSize = 11.sp) }
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(s.aiCoachSuggestions, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            val statusText = when {
+                                !state.engineEnabled -> s.aiPaused
+                                state.lines.isEmpty() -> s.aiAnalyzing
+                                else -> s.aiReady
+                            }
+                            val statusColor = when {
+                                !state.engineEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                                state.lines.isEmpty() -> MaterialTheme.colorScheme.secondary
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+                            Text(
+                                statusText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusColor,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(statusColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
                         }
                         if (!state.engineEnabled) {
                             Text(s.engineOff, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            state.lines.forEach { line ->
+                            Text(s.tapMoveToPreview, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            state.lines.forEachIndexed { lineIdx, line ->
                                 val wCp = line.scoreCp?.let { if (state.position.sideToMove == ChessColor.WHITE) it else -it }
                                 val wMate = line.scoreMate?.let { if (state.position.sideToMove == ChessColor.WHITE) it else -it }
                                 val scoreStr = formatEval(wCp, wMate)
                                 Row(
-                                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(
+                                            if (lineIdx == 0) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+                                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                                        )
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -208,11 +306,12 @@ fun AnalyzeScreen(
                                         Text(
                                             san,
                                             fontSize = 12.sp,
+                                            fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal,
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .clip(RoundedCornerShape(5.dp))
+                                                .background(MaterialTheme.colorScheme.surface)
                                                 .clickable { viewModel.playPvMove(line.pvUci, idx) }
-                                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
@@ -222,7 +321,10 @@ fun AnalyzeScreen(
                 }
             } else if (state.mode == AnalyzeMode.REVIEW) {
                 // Coach Game Review summary & actions
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     if (state.isReviewing) {
                         OutlinedButton(onClick = { viewModel.cancelCoachReview() }) { Text(s.cancel) }
                     } else {
@@ -234,6 +336,7 @@ fun AnalyzeScreen(
                     if (state.reviewReport != null && !state.isReviewing) {
                         OutlinedButton(onClick = { viewModel.startRetryMistakes() }) { Text(s.retryMistakes) }
                     }
+                    OutlinedButton(onClick = onOpenSymbolLegend) { Text(s.symbolGuideShort) }
                 }
                 if (state.isReviewing && state.reviewTotalPlies > 0) {
                     Text("${s.runningReview} ${state.reviewCompletedPlies}/${state.reviewTotalPlies}", fontSize = 12.sp)
@@ -282,26 +385,44 @@ fun AnalyzeScreen(
                                 modifier = Modifier.fillMaxWidth().clickable { viewModel.jumpToPly(km.ply) },
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
-                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
                                         Text(
                                             "${s.plyLabel} ${km.ply}: ${if (isVi) km.titleVi else km.titleEn}",
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 13.sp,
                                             color = qualityColor(km.quality),
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier.weight(1f).padding(end = 6.dp)
                                         )
-                                        Text(km.quality.symbol, color = qualityColor(km.quality), fontWeight = FontWeight.Bold)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                                .clickable { onOpenSymbolLegend() }
+                                                .padding(horizontal = 6.dp, vertical = 3.dp)
+                                        ) {
+                                            MoveQualityBadgeCircle(km.quality, size = 20.dp)
+                                            Text(
+                                                s.moveQualityLabel(km.quality),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
                                     Text(if (isVi) km.explanationVi else km.explanationEn, fontSize = 12.sp)
-                                    if (ev != null) {
+                                    if (ev != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            if (ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS)) {
-                                                TextButton(onClick = { viewModel.openWhyBlunder(ev) }) { Text(s.whyBlunder, fontSize = 12.sp) }
-                                                val saved = ev.ply in state.savedFsrsPlies
-                                                TextButton(onClick = { viewModel.saveMistakeToFsrs(ev) }, enabled = !saved) {
-                                                    Text(if (saved) s.savedToFsrs else s.saveToFsrs, fontSize = 12.sp)
-                                                }
+                                            TextButton(onClick = { viewModel.openWhyBlunder(ev) }) { Text(s.whyBlunder, fontSize = 12.sp) }
+                                            val saved = ev.ply in state.savedFsrsPlies
+                                            TextButton(onClick = { viewModel.saveMistakeToFsrs(ev) }, enabled = !saved) {
+                                                Text(if (saved) s.savedToFsrs else s.saveToFsrs, fontSize = 12.sp)
                                             }
                                         }
                                     }
@@ -314,23 +435,27 @@ fun AnalyzeScreen(
                     Text(s.allMistakesCleared, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 }
             }
+            Spacer(Modifier.height(6.dp))
         }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(s.navAnalyze, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = s.settings) }
+            Row {
+                IconButton(onClick = onOpenHelp) { Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help) }
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Default.Settings, contentDescription = s.settings) }
+            }
         }
 
         TabRow(selectedTabIndex = state.mode.ordinal) {
-            Tab(selected = state.mode == AnalyzeMode.LIVE, onClick = { viewModel.setMode(AnalyzeMode.LIVE) }, text = { Text(s.modeLiveAnalysis) })
-            Tab(selected = state.mode == AnalyzeMode.REVIEW, onClick = { viewModel.setMode(AnalyzeMode.REVIEW) }, text = { Text(s.modeCoachReview) })
-            Tab(selected = state.mode == AnalyzeMode.TOOLS, onClick = { viewModel.setMode(AnalyzeMode.TOOLS) }, text = { Text(s.modeTools) })
+            Tab(selected = state.mode == AnalyzeMode.LIVE, onClick = { viewModel.setMode(AnalyzeMode.LIVE) }, text = { Text(s.modeLiveAnalysis, maxLines = 1) })
+            Tab(selected = state.mode == AnalyzeMode.REVIEW, onClick = { viewModel.setMode(AnalyzeMode.REVIEW) }, text = { Text(s.modeCoachReview, maxLines = 1) })
+            Tab(selected = state.mode == AnalyzeMode.TOOLS, onClick = { viewModel.setMode(AnalyzeMode.TOOLS) }, text = { Text(s.modeTools, maxLines = 1) })
         }
 
         if (state.mode == AnalyzeMode.TOOLS) {
@@ -400,37 +525,6 @@ fun AnalyzeScreen(
         }
     }
 
-    // Engine Config Dialog
-    if (showEngineSettings) {
-        var d by remember { mutableStateOf(state.depth.toFloat()) }
-        var th by remember { mutableStateOf(state.threads.toFloat()) }
-        var pv by remember { mutableStateOf(state.multiPv.toFloat()) }
-        var hash by remember { mutableStateOf(state.hashMb.toFloat()) }
-        AlertDialog(
-            onDismissRequest = { showEngineSettings = false },
-            title = { Text("Stockfish 19") },
-            text = {
-                Column {
-                    Text("${s.depth}: ${d.roundToInt()}")
-                    Slider(value = d, onValueChange = { d = it }, valueRange = 8f..24f)
-                    Text("${s.threads}: ${th.roundToInt()}")
-                    Slider(value = th, onValueChange = { th = it }, valueRange = 1f..4f)
-                    Text("${s.multiPv}: ${pv.roundToInt()}")
-                    Slider(value = pv, onValueChange = { pv = it }, valueRange = 1f..5f)
-                    Text("${s.hashMb}: ${hash.roundToInt()}")
-                    Slider(value = hash, onValueChange = { hash = it }, valueRange = 16f..128f)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    viewModel.updateLiveEngineConfig(d.roundToInt(), th.roundToInt(), hash.roundToInt(), pv.roundToInt())
-                    showEngineSettings = false
-                }) { Text(s.confirm) }
-            },
-            dismissButton = { TextButton(onClick = { showEngineSettings = false }) { Text(s.cancel) } }
-        )
-    }
-
     // "Why Blunder?" Interactive Refutation Dialog
     state.whyBlunderEval?.let { ev ->
         val startPos = remember(ev.fenBefore) { FenCodec.parse(ev.fenBefore) }
@@ -446,9 +540,26 @@ fun AnalyzeScreen(
             }
             p
         }
+        val refLastMove = remember(afterBlunder, state.whyBlunderStep) {
+            if (state.whyBlunderStep == 0) null else {
+                var p = afterBlunder
+                var last: com.chesscoach.core.chess.Move? = null
+                for (u in ev.refutationPvUci.take(state.whyBlunderStep)) {
+                    val m = MoveGenerator.fromUci(p, u) ?: break
+                    last = m
+                    p = MoveGenerator.applyMove(p, m)
+                }
+                last
+            }
+        }
         AlertDialog(
             onDismissRequest = { viewModel.closeWhyBlunder() },
-            title = { Text("${s.whyBlunder} (${ev.san}${ev.quality.symbol})", color = qualityColor(ev.quality)) },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MoveQualityBadgeCircle(ev.quality, size = 24.dp)
+                    Text("${s.whyBlunder} (${ev.san})", color = qualityColor(ev.quality), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChessBoard(
@@ -456,6 +567,7 @@ fun AnalyzeScreen(
                         boardTheme = settings.boardTheme,
                         pieceSet = settings.pieceSet,
                         flipped = !ev.isWhiteMove,
+                        lastMove = refLastMove,
                         interactive = false,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -480,7 +592,7 @@ fun AnalyzeScreen(
             title = { Text("${s.retryMistakes} (${state.retryIndex + 1}/${state.retryQueue.size})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${s.plyLabel} ${retryCur.ply}: ${retryCur.san}${retryCur.quality.symbol}", fontWeight = FontWeight.Bold)
+                    Text("${s.plyLabel} ${retryCur.ply}: ${retryCur.san} (${s.moveQualityLabel(retryCur.quality)})", fontWeight = FontWeight.Bold)
                     ChessBoard(
                         position = retryPos,
                         boardTheme = settings.boardTheme,

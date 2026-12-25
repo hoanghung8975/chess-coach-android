@@ -1,6 +1,9 @@
 package com.chesscoach.app.ui.components
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +15,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,15 +40,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.chesscoach.app.ui.theme.paletteFor
 import com.chesscoach.app.ui.theme.qualityColor
-import com.chesscoach.core.chess.Color as ChessColor
 import com.chesscoach.core.chess.Move
 import com.chesscoach.core.chess.MoveGenerator
 import com.chesscoach.core.chess.Piece
@@ -55,6 +56,7 @@ import com.chesscoach.core.chess.Square
 import com.chesscoach.core.data.settings.BoardThemeId
 import com.chesscoach.core.data.settings.PieceSetId
 import com.chesscoach.core.review.MoveQuality
+import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -94,6 +96,52 @@ fun ChessBoard(
     var dragOffset by remember { mutableStateOf<Offset?>(null) }
     var pendingPromotion by remember { mutableStateOf<List<Move>?>(null) }
 
+    // Smooth 60fps slide animation for tap-moves, bot replies, review steps & opening viewers.
+    val animProgress = remember { Animatable(1f) }
+    var animMove by remember { mutableStateOf<Move?>(null) }
+    var initialized by remember { mutableStateOf(false) }
+    var suppressNextAnim by remember { mutableStateOf(false) }
+
+    // Cache native Paints outside Canvas to avoid per-frame allocations during animation/drag.
+    val coordPaint = remember {
+        android.graphics.Paint().apply {
+            isAntiAlias = true
+            isFakeBoldText = true
+        }
+    }
+    val badgePaint = remember {
+        android.graphics.Paint().apply {
+            isAntiAlias = true
+            isFakeBoldText = true
+            textAlign = android.graphics.Paint.Align.CENTER
+        }
+    }
+
+    LaunchedEffect(position.zobristHash, lastMove) {
+        if (!initialized) {
+            initialized = true
+            return@LaunchedEffect
+        }
+        if (suppressNextAnim) {
+            suppressNextAnim = false
+            animMove = null
+            animProgress.snapTo(1f)
+            return@LaunchedEffect
+        }
+        if (lastMove != null && position.pieceAt(lastMove.to) != null) {
+            animMove = lastMove
+            animProgress.snapTo(0f)
+            animProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
+            )
+            animMove = null
+        } else {
+            animMove = null
+            animProgress.snapTo(1f)
+        }
+    }
+
     val legalMoves = remember(position, interactive) {
         if (interactive) MoveGenerator.generateLegalMoves(position) else emptyList()
     }
@@ -104,11 +152,12 @@ fun ChessBoard(
         selectedSquare?.let { sel -> legalMoves.filter { it.from == sel } } ?: emptyList()
     }
 
-    fun submitOrPromote(candidates: List<Move>) {
+    fun submitOrPromote(candidates: List<Move>, fromDrag: Boolean = false) {
         if (candidates.isEmpty()) return
         if (candidates.size > 1 && candidates.all { it.promotion != null }) {
             pendingPromotion = candidates
         } else {
+            if (fromDrag) suppressNextAnim = true
             if (hapticsEnabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             onMove(candidates.first())
         }
@@ -130,14 +179,14 @@ fun ChessBoard(
             val matches = legalMoves.filter { it.from == cur && it.to == sq }
             if (matches.isNotEmpty()) {
                 selectedSquare = null
-                submitOrPromote(matches)
+                submitOrPromote(matches, fromDrag = false)
                 return
             }
             // Chess960 castling convenience: clicking own rook
             val castleMatch = legalMoves.filter { it.isCastle && it.from == cur && it.castleRookFrom == sq }
             if (castleMatch.isNotEmpty()) {
                 selectedSquare = null
-                submitOrPromote(castleMatch)
+                submitOrPromote(castleMatch, fromDrag = false)
                 return
             }
         }
@@ -219,7 +268,7 @@ fun ChessBoard(
                                     }
                                     if (matches.isNotEmpty()) {
                                         selectedSquare = null
-                                        submitOrPromote(matches)
+                                        submitOrPromote(matches, fromDrag = true)
                                     }
                                 }
                             }
@@ -231,6 +280,13 @@ fun ChessBoard(
                     )
                 }
         ) {
+            val t = animProgress.value
+            val activeAnim = animMove?.takeIf { t < 0.999f }
+            val castleRookFrom = activeAnim?.takeIf { it.isCastle }?.castleRookFrom
+            val castleRookTo = castleRookFrom?.let {
+                Square.of(if (activeAnim.to.file == 6) 5 else 3, activeAnim.to.rank)
+            }
+
             // 1. Squares
             for (rank in 0..7) {
                 for (file in 0..7) {
@@ -255,7 +311,7 @@ fun ChessBoard(
                         val center = squareCenter(sq)
                         drawRect(
                             brush = Brush.radialGradient(
-                                colors = listOf(Color(0xDDEf4444), Color(0x00EF4444)),
+                                colors = listOf(Color(0xDDEF4444), Color(0x00EF4444)),
                                 center = center,
                                 radius = sqSize * 0.65f
                             ),
@@ -266,24 +322,20 @@ fun ChessBoard(
                 }
             }
 
-            // 2. Coordinates
-            val textPaint = android.graphics.Paint().apply {
-                isAntiAlias = true
-                textSize = sqSize * 0.21f
-                isFakeBoldText = true
-            }
+            // 2. Coordinates (cached Paint)
+            coordPaint.textSize = sqSize * 0.21f
             for (i in 0..7) {
                 val fileChar = ('a' + if (flipped) 7 - i else i).toString()
                 val fileSq = Square.of(if (flipped) 7 - i else i, if (flipped) 7 else 0)
                 val isLightF = (fileSq.file + fileSq.rank) % 2 == 1
-                textPaint.color = if (isLightF) android.graphics.Color.argb(180, 50, 70, 50) else android.graphics.Color.argb(200, 240, 240, 230)
-                drawContext.canvas.nativeCanvas.drawText(fileChar, (i + 0.76f) * sqSize, 7.92f * sqSize, textPaint)
+                coordPaint.color = if (isLightF) android.graphics.Color.argb(180, 50, 70, 50) else android.graphics.Color.argb(200, 240, 240, 230)
+                drawContext.canvas.nativeCanvas.drawText(fileChar, (i + 0.76f) * sqSize, 7.92f * sqSize, coordPaint)
 
                 val rankChar = (if (flipped) i + 1 else 8 - i).toString()
                 val rankSq = Square.of(if (flipped) 7 else 0, if (flipped) i else 7 - i)
                 val isLightR = (rankSq.file + rankSq.rank) % 2 == 1
-                textPaint.color = if (isLightR) android.graphics.Color.argb(180, 50, 70, 50) else android.graphics.Color.argb(200, 240, 240, 230)
-                drawContext.canvas.nativeCanvas.drawText(rankChar, 0.06f * sqSize, (i + 0.24f) * sqSize, textPaint)
+                coordPaint.color = if (isLightR) android.graphics.Color.argb(180, 50, 70, 50) else android.graphics.Color.argb(200, 240, 240, 230)
+                drawContext.canvas.nativeCanvas.drawText(rankChar, 0.06f * sqSize, (i + 0.24f) * sqSize, coordPaint)
             }
 
             // 3. Legal move indicators
@@ -306,12 +358,66 @@ fun ChessBoard(
                 }
             }
 
+            // Highlight target square under dragged piece
+            val dOrigin = dragOrigin
+            val dPos = dragOffset
+            if (dOrigin != null && dPos != null) {
+                pointToSquare(dPos)?.let { hoverSq ->
+                    val htl = squareTopLeft(hoverSq)
+                    drawRect(
+                        color = Color(0xCCFFFFFF),
+                        topLeft = Offset(htl.x + 2f, htl.y + 2f),
+                        size = Size(sqSize - 4f, sqSize - 4f),
+                        style = Stroke(width = (sqSize * 0.07f).coerceAtLeast(3f))
+                    )
+                }
+            }
+
             // 4. Static pieces
             for (idx in 0..63) {
                 val sq = Square(idx)
-                if (sq == dragOrigin && dragOffset != null) continue
+                if (sq == dOrigin && dPos != null) continue
+                if (sq == activeAnim?.to || sq == castleRookTo) continue
                 val piece = position.pieceAt(sq) ?: continue
                 drawChessPiece(piece, squareTopLeft(sq), sqSize, pieceSet)
+            }
+
+            // 4b. Animated moving pieces (with subtle arc lift & shadow; rook animates on castling)
+            if (activeAnim != null) {
+                val arc = sin(t * PI).toFloat()
+                val liftY = arc * sqSize * 0.06f
+                val scaleBoost = 1f + arc * 0.06f
+
+                if (castleRookFrom != null && castleRookTo != null) {
+                    position.pieceAt(castleRookTo)?.let { rook ->
+                        val rFrom = squareTopLeft(castleRookFrom)
+                        val rTo = squareTopLeft(castleRookTo)
+                        val rx = rFrom.x + (rTo.x - rFrom.x) * t
+                        val ry = rFrom.y + (rTo.y - rFrom.y) * t
+                        drawChessPiece(rook, Offset(rx, ry), sqSize, pieceSet)
+                    }
+                }
+
+                position.pieceAt(activeAnim.to)?.let { movingPiece ->
+                    val pFrom = squareTopLeft(activeAnim.from)
+                    val pTo = squareTopLeft(activeAnim.to)
+                    val px = pFrom.x + (pTo.x - pFrom.x) * t
+                    val py = pFrom.y + (pTo.y - pFrom.y) * t
+                    val scaled = sqSize * scaleBoost
+                    val centerOffset = (scaled - sqSize) / 2f
+                    // Soft floating ground shadow
+                    drawOval(
+                        color = Color(0x38000000),
+                        topLeft = Offset(px + sqSize * 0.16f, py + sqSize * 0.80f),
+                        size = Size(sqSize * 0.68f, sqSize * 0.16f)
+                    )
+                    drawChessPiece(
+                        movingPiece,
+                        Offset(px - centerOffset, py - centerOffset - liftY),
+                        scaled,
+                        pieceSet
+                    )
+                }
             }
 
             // 5. Coach & Threat Arrows
@@ -325,28 +431,31 @@ fun ChessBoard(
                 val r = sqSize * 0.22f
                 val center = Offset(tl.x + sqSize - r * 0.85f, tl.y + r * 0.85f)
                 val col = qualityColor(badge.quality)
-                drawCircle(color = Color.White, radius = r + 1.5f, center = center)
+                drawCircle(color = Color.White, radius = r + 1.8f, center = center)
                 drawCircle(color = col, radius = r, center = center)
                 val label = if (badge.quality == MoveQuality.BOOK) "B" else badge.quality.symbol
-                val bp = android.graphics.Paint().apply {
-                    isAntiAlias = true
-                    color = android.graphics.Color.WHITE
-                    textSize = r * if (label.length > 1) 1.0f else 1.2f
-                    isFakeBoldText = true
-                    textAlign = android.graphics.Paint.Align.CENTER
-                }
-                val fm = bp.fontMetrics
+                badgePaint.color = badgeTextColor(badge.quality).toArgb()
+                badgePaint.textSize = r * if (label.length > 1) 0.96f else 1.2f
+                val fm = badgePaint.fontMetrics
                 val textY = center.y - (fm.ascent + fm.descent) / 2f
-                drawContext.canvas.nativeCanvas.drawText(label, center.x, textY, bp)
+                drawContext.canvas.nativeCanvas.drawText(label, center.x, textY, badgePaint)
             }
 
-            // 7. Dragged piece floating on top
-            val dOrigin = dragOrigin
-            val dPos = dragOffset
+            // 7. Dragged piece floating on top (shadow + enlarged + lifted above thumb)
             if (dOrigin != null && dPos != null) {
                 position.pieceAt(dOrigin)?.let { p ->
-                    val scaled = sqSize * 1.15f
-                    drawChessPiece(p, Offset(dPos.x - scaled / 2f, dPos.y - scaled / 2f), scaled, pieceSet)
+                    val scaled = sqSize * 1.24f
+                    drawOval(
+                        color = Color(0x44000000),
+                        topLeft = Offset(dPos.x - sqSize * 0.34f, dPos.y - sqSize * 0.06f),
+                        size = Size(sqSize * 0.68f, sqSize * 0.20f)
+                    )
+                    drawChessPiece(
+                        p,
+                        Offset(dPos.x - scaled / 2f, dPos.y - scaled * 0.64f),
+                        scaled,
+                        pieceSet
+                    )
                 }
             }
         }

@@ -12,10 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -28,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -44,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.chesscoach.app.i18n.LocalStrings
 import com.chesscoach.app.ui.components.BoardArrow
 import com.chesscoach.app.ui.components.ChessBoard
+import com.chesscoach.app.ui.play.DockActionButton
 import com.chesscoach.core.chess.FenCodec
 import com.chesscoach.core.chess.MoveGenerator
 import com.chesscoach.core.data.puzzles.PuzzleFilter
@@ -57,6 +64,8 @@ import kotlin.math.roundToInt
 fun PuzzlesScreen(
     viewModel: PuzzlesViewModel,
     settings: AppSettings,
+    onOpenHelp: () -> Unit,
+    onOpenSettings: () -> Unit,
     onAnalyzeFen: (String) -> Unit
 ) {
     val s = LocalStrings.current
@@ -80,7 +89,7 @@ fun PuzzlesScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
@@ -88,7 +97,7 @@ fun PuzzlesScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(s.navPuzzles, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     "${s.puzzleElo}: ${state.rating}  •  ${s.streak}: ${state.streak}  •  ${state.totalInDb}",
@@ -96,8 +105,16 @@ fun PuzzlesScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = { showFilterSheet = true }) {
-                Icon(Icons.Default.FilterList, contentDescription = s.filter)
+            Row {
+                IconButton(onClick = { showFilterSheet = true }) {
+                    Icon(Icons.Default.FilterList, contentDescription = s.filter)
+                }
+                IconButton(onClick = onOpenHelp) {
+                    Icon(Icons.AutoMirrored.Filled.HelpOutline, contentDescription = s.help)
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Default.Settings, contentDescription = s.settings)
+                }
             }
         }
 
@@ -122,7 +139,8 @@ fun PuzzlesScreen(
                 state.currentPuzzle?.let { puzzle ->
                     Text(
                         "${s.yourTurn} (${if (state.userFlipped) s.black else s.white})  •  Elo ${puzzle.rating}",
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
                     )
                     ChessBoard(
                         position = state.position,
@@ -145,7 +163,7 @@ fun PuzzlesScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(s.puzzleFailed, color = Color(0xFFF87171), modifier = Modifier.weight(1f))
+                                Text(s.puzzleFailed, color = Color(0xFFF87171), modifier = Modifier.weight(1f), fontSize = 13.sp)
                                 OutlinedButton(onClick = { viewModel.saveCurrentPuzzleToFsrs() }, enabled = !state.savedToFsrs) {
                                     Text(if (state.savedToFsrs) s.savedToFsrs else s.saveToFsrs, fontSize = 11.sp)
                                 }
@@ -166,18 +184,26 @@ fun PuzzlesScreen(
                         }
                     }
 
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { viewModel.requestHint() }) {
-                            Icon(Icons.Default.Lightbulb, contentDescription = null)
-                            Spacer(Modifier.padding(2.dp))
-                            Text(s.hint)
+                    // Clean Action Dock
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            DockActionButton(Icons.Default.Lightbulb, s.hint, Modifier.weight(1f)) { viewModel.requestHint() }
+                            DockActionButton(Icons.Default.SkipNext, s.nextPuzzle, Modifier.weight(1f)) { viewModel.loadNextPuzzle() }
+                            DockActionButton(Icons.Default.Analytics, s.analyzeNow, Modifier.weight(1f)) { onAnalyzeFen(FenCodec.toFen(state.position)) }
                         }
-                        OutlinedButton(onClick = { viewModel.loadNextPuzzle() }) { Text(s.nextPuzzle) }
-                        OutlinedButton(onClick = { onAnalyzeFen(FenCodec.toFen(state.position)) }) { Text(s.analyzeNow) }
                     }
                 }
             }
         }
+        Spacer(Modifier.height(6.dp))
     }
 
     if (showFilterSheet) {

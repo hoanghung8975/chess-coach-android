@@ -31,7 +31,8 @@ data class AppSettings(
     val puzzleRating: Int = 1200,
     val puzzleStreak: Int = 0,
     val lastPuzzleEpochDay: Long = 0L,
-    val chessnutLastAddress: String? = null
+    val chessnutLastAddress: String? = null,
+    val hasSeenOnboarding: Boolean = false
 )
 
 class SettingsRepository(private val context: Context) {
@@ -50,6 +51,7 @@ class SettingsRepository(private val context: Context) {
         val PUZZLE_STREAK = intPreferencesKey("puzzle_streak")
         val LAST_PUZZLE_DAY = longPreferencesKey("last_puzzle_day")
         val CHESSNUT_ADDR = stringPreferencesKey("chessnut_last_addr")
+        val HAS_SEEN_ONBOARDING = booleanPreferencesKey("has_seen_onboarding")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -67,7 +69,8 @@ class SettingsRepository(private val context: Context) {
             puzzleRating = (p[Keys.PUZZLE_RATING] ?: 1200).coerceIn(400, 3200),
             puzzleStreak = (p[Keys.PUZZLE_STREAK] ?: 0).coerceAtLeast(0),
             lastPuzzleEpochDay = p[Keys.LAST_PUZZLE_DAY] ?: 0L,
-            chessnutLastAddress = p[Keys.CHESSNUT_ADDR]
+            chessnutLastAddress = p[Keys.CHESSNUT_ADDR],
+            hasSeenOnboarding = p[Keys.HAS_SEEN_ONBOARDING] ?: false
         )
     }
 
@@ -127,6 +130,10 @@ class SettingsRepository(private val context: Context) {
             if (address == null) it.remove(Keys.CHESSNUT_ADDR)
             else it[Keys.CHESSNUT_ADDR] = address
         }
+    }
+
+    suspend fun setHasSeenOnboarding(seen: Boolean) {
+        context.dataStore.edit { it[Keys.HAS_SEEN_ONBOARDING] = seen }
     }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(raw: String?, default: T): T =
