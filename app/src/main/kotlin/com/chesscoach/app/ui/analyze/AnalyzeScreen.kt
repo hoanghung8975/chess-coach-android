@@ -2,6 +2,7 @@ package com.chesscoach.app.ui.analyze
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -99,6 +101,29 @@ fun AnalyzeScreen(
         state.reviewReport?.evaluations?.associateBy { it.ply }.orEmpty()
     }
     val curEval = evalByPly[state.mainlineNodes.firstOrNull { it.id == state.currentNodeId }?.ply ?: -1]
+
+    val whiteIsAi = isAiPlayerName(state.whitePlayerName)
+    val blackIsAi = isAiPlayerName(state.blackPlayerName)
+    val isHumanVsAi = whiteIsAi xor blackIsAi
+    val whiteSideTag = when {
+        isHumanVsAi && !whiteIsAi -> "${s.white} (${s.youLabel})"
+        isHumanVsAi && whiteIsAi -> "${s.white} (${s.ai})"
+        else -> s.white
+    }
+    val blackSideTag = when {
+        isHumanVsAi && !blackIsAi -> "${s.black} (${s.youLabel})"
+        isHumanVsAi && blackIsAi -> "${s.black} (${s.ai})"
+        else -> s.black
+    }
+    fun sideMatchesFocus(isWhiteMove: Boolean): Boolean = when (state.reviewFocusSide) {
+        ReviewSideFilter.WHITE -> isWhiteMove
+        ReviewSideFilter.BLACK -> !isWhiteMove
+        ReviewSideFilter.BOTH -> true
+    }
+    fun moveNotation(ply: Int, san: String): String {
+        val moveNum = (ply + 1) / 2
+        return if (ply % 2 == 1) "$moveNum. $san" else "$moveNum... $san"
+    }
 
     val arrows = remember(state.bestMoveArrow, state.threatArrow, state.mode) {
         buildList {
@@ -173,14 +198,21 @@ fun AnalyzeScreen(
                     state.mainlineNodes.forEach { node ->
                         val selected = node.id == state.currentNodeId
                         val ev = evalByPly[node.ply]
+                        val inFocus = state.mode != AnalyzeMode.REVIEW || sideMatchesFocus(node.ply % 2 == 1)
                         val qColor = ev?.let { qualityColor(it.quality) }
+                        val symbolSuffix = if (inFocus) {
+                            ev?.quality?.takeIf {
+                                it != MoveQuality.GOOD && it != MoveQuality.EXCELLENT && it != MoveQuality.BOOK && it != MoveQuality.BEST
+                            }?.symbol.orEmpty()
+                        } else ""
                         Text(
-                            text = "${if (node.ply % 2 == 1) "${(node.ply + 1) / 2}." else ""}${node.san ?: ""}${ev?.quality?.takeIf { it != MoveQuality.GOOD && it != MoveQuality.EXCELLENT && it != MoveQuality.BOOK && it != MoveQuality.BEST }?.symbol ?: ""}",
+                            text = "${if (node.ply % 2 == 1) "${(node.ply + 1) / 2}." else ""}${node.san ?: ""}$symbolSuffix",
                             fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             color = when {
                                 selected -> MaterialTheme.colorScheme.onPrimary
-                                qColor != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS, MoveQuality.BRILLIANT, MoveQuality.GREAT) -> qColor
+                                inFocus && qColor != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS, MoveQuality.BRILLIANT, MoveQuality.GREAT) -> qColor
+                                !inFocus -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                                 else -> MaterialTheme.colorScheme.onSurface
                             },
                             modifier = Modifier
@@ -199,12 +231,15 @@ fun AnalyzeScreen(
                 }
             }
 
-            // Current Move Coach Banner (explains active move badge clearly)
+            // Current Move Coach Banner (clearly identifies whether You or AI played this move)
             curEval?.let { ev ->
                 val sym = if (ev.quality == MoveQuality.BOOK) "B" else ev.quality.symbol
+                val matchesFocus = sideMatchesFocus(ev.isWhiteMove)
+                val sideLabel = if (ev.isWhiteMove) whiteSideTag else blackSideTag
+                val sideDot = if (ev.isWhiteMove) "⚪" else "⚫"
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().alpha(if (matchesFocus) 1f else 0.72f)
                 ) {
                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(
@@ -214,16 +249,26 @@ fun AnalyzeScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                MoveQualityBadgeCircle(ev.quality, size = 24.dp)
                                 Text(
-                                    "${ev.san} — ${s.moveQualityLabel(ev.quality)} ($sym)",
+                                    "$sideDot $sideLabel",
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    color = if (matchesFocus) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(
+                                            if (matchesFocus) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                            else MaterialTheme.colorScheme.surfaceVariant
+                                        )
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                                Text(
+                                    moveNotation(ev.ply, ev.san),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                             Text(
@@ -236,6 +281,19 @@ fun AnalyzeScreen(
                                     .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
                                     .clickable { onOpenSymbolLegend() }
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            MoveQualityBadgeCircle(ev.quality, size = 24.dp)
+                            Text(
+                                "${s.moveQualityLabel(ev.quality)} ($sym)",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         val explanation = if (isVi) ev.coachExplanationVi else ev.coachExplanationEn
@@ -385,18 +443,74 @@ fun AnalyzeScreen(
                 }
 
                 state.reviewReport?.let { report ->
+                    // Side focus filter bar (auto-selects human player side in AI games)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            s.reviewSideLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FilterChip(
+                            selected = state.reviewFocusSide == ReviewSideFilter.WHITE,
+                            onClick = { viewModel.setReviewFocusSide(ReviewSideFilter.WHITE) },
+                            label = { Text("⚪ $whiteSideTag", fontSize = 11.sp, maxLines = 1) }
+                        )
+                        FilterChip(
+                            selected = state.reviewFocusSide == ReviewSideFilter.BLACK,
+                            onClick = { viewModel.setReviewFocusSide(ReviewSideFilter.BLACK) },
+                            label = { Text("⚫ $blackSideTag", fontSize = 11.sp, maxLines = 1) }
+                        )
+                        FilterChip(
+                            selected = state.reviewFocusSide == ReviewSideFilter.BOTH,
+                            onClick = { viewModel.setReviewFocusSide(ReviewSideFilter.BOTH) },
+                            label = { Text(s.bothSides, fontSize = 11.sp, maxLines = 1) }
+                        )
+                    }
+
+                    val whiteFocused = state.reviewFocusSide == ReviewSideFilter.WHITE
+                    val blackFocused = state.reviewFocusSide == ReviewSideFilter.BLACK
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column {
-                                    Text(s.white, fontWeight = FontWeight.Bold)
-                                    Text("${s.accuracy}: ${"%.1f".format(report.whiteAccuracy)}%", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                    Text("${s.estElo}: ${report.whiteEstElo}", fontSize = 11.sp)
+                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (whiteFocused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+                                        .border(
+                                            width = if (whiteFocused) 1.dp else 0.dp,
+                                            color = if (whiteFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { viewModel.setReviewFocusSide(ReviewSideFilter.WHITE) }
+                                        .padding(8.dp)
+                                ) {
+                                    Text("⚪ $whiteSideTag", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${s.accuracy}: ${"%.1f".format(report.whiteAccuracy)}%", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                    Text("${s.estElo}: ${report.whiteEstElo}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(s.black, fontWeight = FontWeight.Bold)
-                                    Text("${s.accuracy}: ${"%.1f".format(report.blackAccuracy)}%", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
-                                    Text("${s.estElo}: ${report.blackEstElo}", fontSize = 11.sp)
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(if (blackFocused) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else Color.Transparent)
+                                        .border(
+                                            width = if (blackFocused) 1.dp else 0.dp,
+                                            color = if (blackFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                                            shape = RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { viewModel.setReviewFocusSide(ReviewSideFilter.BLACK) }
+                                        .padding(8.dp)
+                                ) {
+                                    Text("⚫ $blackSideTag", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${s.accuracy}: ${"%.1f".format(report.blackAccuracy)}%", fontSize = 13.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                    Text("${s.estElo}: ${report.blackEstElo}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                             report.phaseStats.filter { it.moveCount > 0 }.forEach { ph ->
@@ -415,12 +529,32 @@ fun AnalyzeScreen(
                         onSelectPly = { viewModel.jumpToPly(it) }
                     )
 
-                    if (report.keyMoments.isNotEmpty()) {
-                        Text(s.keyMoments, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                        report.keyMoments.forEach { km ->
-                            val ev = report.evaluations.firstOrNull { it.ply == km.ply }
+                    val displayedMoments = remember(report, state.reviewFocusSide) {
+                        selectKeyMomentsForSide(report.evaluations, state.reviewFocusSide)
+                    }
+                    Text(
+                        "${s.keyMoments} (${displayedMoments.size})",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    if (displayedMoments.isEmpty() && !state.isReviewing) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                s.noKeyMomentsForSide,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    } else {
+                        displayedMoments.forEach { ev ->
+                            val sideDot = if (ev.isWhiteMove) "⚪" else "⚫"
+                            val sideLabel = if (ev.isWhiteMove) whiteSideTag else blackSideTag
                             Card(
-                                modifier = Modifier.fillMaxWidth().clickable { viewModel.jumpToPly(km.ply) },
+                                modifier = Modifier.fillMaxWidth().clickable { viewModel.jumpToPly(ev.ply) },
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                             ) {
                                 Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -429,13 +563,30 @@ fun AnalyzeScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            "${s.plyLabel} ${km.ply}: ${if (isVi) km.titleVi else km.titleEn}",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 13.sp,
-                                            color = qualityColor(km.quality),
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                                             modifier = Modifier.weight(1f).padding(end = 6.dp)
-                                        )
+                                        ) {
+                                            Text(
+                                                "$sideDot $sideLabel",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(6.dp))
+                                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                                            )
+                                            Text(
+                                                moveNotation(ev.ply, ev.san),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp,
+                                                color = qualityColor(ev.quality),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                         Row(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -445,17 +596,23 @@ fun AnalyzeScreen(
                                                 .clickable { onOpenSymbolLegend() }
                                                 .padding(horizontal = 6.dp, vertical = 3.dp)
                                         ) {
-                                            MoveQualityBadgeCircle(km.quality, size = 20.dp)
+                                            MoveQualityBadgeCircle(ev.quality, size = 20.dp)
                                             Text(
-                                                s.moveQualityLabel(km.quality),
+                                                s.moveQualityLabel(ev.quality),
                                                 fontSize = 10.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 maxLines = 1
                                             )
                                         }
                                     }
-                                    Text(if (isVi) km.explanationVi else km.explanationEn, fontSize = 12.sp)
-                                    if (ev != null && ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS)) {
+                                    Text(
+                                        if (isVi) ev.coachTitleVi else ev.coachTitleEn,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 12.sp,
+                                        color = qualityColor(ev.quality)
+                                    )
+                                    Text(if (isVi) ev.coachExplanationVi else ev.coachExplanationEn, fontSize = 12.sp)
+                                    if (ev.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISTAKE, MoveQuality.MISS)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             TextButton(onClick = { viewModel.openWhyBlunder(ev) }) { Text(s.whyBlunder, fontSize = 12.sp) }
                                             val saved = ev.ply in state.savedFsrsPlies
@@ -598,12 +755,30 @@ fun AnalyzeScreen(
                 last
             }
         }
+        val evSideLabel = if (ev.isWhiteMove) whiteSideTag else blackSideTag
+        val whyFlipped = when (state.reviewFocusSide) {
+            ReviewSideFilter.WHITE -> false
+            ReviewSideFilter.BLACK -> true
+            ReviewSideFilter.BOTH -> !ev.isWhiteMove
+        }
         AlertDialog(
             onDismissRequest = { viewModel.closeWhyBlunder() },
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MoveQualityBadgeCircle(ev.quality, size = 24.dp)
-                    Text("${s.whyBlunder} (${ev.san})", color = qualityColor(ev.quality), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Column {
+                        Text(
+                            "${s.whyBlunder}: ${moveNotation(ev.ply, ev.san)}",
+                            color = qualityColor(ev.quality),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${if (ev.isWhiteMove) "⚪" else "⚫"} $evSideLabel",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             },
             text = {
@@ -612,7 +787,7 @@ fun AnalyzeScreen(
                         position = refPos,
                         boardTheme = settings.boardTheme,
                         pieceSet = settings.pieceSet,
-                        flipped = !ev.isWhiteMove,
+                        flipped = whyFlipped,
                         lastMove = refLastMove,
                         cornerRadius = 6.dp,
                         interactive = false,
@@ -634,12 +809,17 @@ fun AnalyzeScreen(
     val retryCur = state.retryQueue.getOrNull(state.retryIndex)
     if (retryCur != null) {
         val retryPos = remember(retryCur.fenBefore) { FenCodec.parse(retryCur.fenBefore) }
+        val retrySideLabel = if (retryCur.isWhiteMove) whiteSideTag else blackSideTag
         AlertDialog(
             onDismissRequest = { viewModel.closeRetryMistakes() },
             title = { Text("${s.retryMistakes} (${state.retryIndex + 1}/${state.retryQueue.size})") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${s.plyLabel} ${retryCur.ply}: ${retryCur.san} (${s.moveQualityLabel(retryCur.quality)})", fontWeight = FontWeight.Bold)
+                    Text(
+                        "${moveNotation(retryCur.ply, retryCur.san)} • ${if (retryCur.isWhiteMove) "⚪" else "⚫"} $retrySideLabel (${s.moveQualityLabel(retryCur.quality)})",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
                     ChessBoard(
                         position = retryPos,
                         boardTheme = settings.boardTheme,

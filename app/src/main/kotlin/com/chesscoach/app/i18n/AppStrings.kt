@@ -235,7 +235,13 @@ data class AppStrings(
     val chess960Desc: String,
     val startMatchNow: String,
     val casualSubtitle: String,
-    val tapPieceOrDragHint: String
+    val tapPieceOrDragHint: String,
+    // v1.2.1 review side filter
+    val youLabel: String,
+    val bothSides: String,
+    val reviewSideLabel: String,
+    val noKeyMomentsForSide: String,
+    val moveNumberLabel: String
 ) {
     fun eloTierLabel(elo: Int): String = when (language) {
         AppLanguage.VI -> when {
@@ -580,7 +586,12 @@ val VietnameseStrings = AppStrings(
     chess960Desc = "Xếp ngẫu nhiên hàng quân sau (Fischer Random)",
     startMatchNow = "Bắt đầu ván đấu",
     casualSubtitle = "Không giới hạn thời gian — thoải mái suy nghĩ",
-    tapPieceOrDragHint = "Chạm hoặc kéo quân cờ để đi"
+    tapPieceOrDragHint = "Chạm hoặc kéo quân cờ để đi",
+    youLabel = "Bạn",
+    bothSides = "Cả hai",
+    reviewSideLabel = "Đánh giá bên",
+    noKeyMomentsForSide = "Không có sai lầm hay khoảnh khắc nổi bật nào cho bên này — bạn chơi rất chắc tay!",
+    moveNumberLabel = "Nước"
 )
 
 val EnglishStrings = AppStrings(
@@ -799,7 +810,12 @@ val EnglishStrings = AppStrings(
     chess960Desc = "Randomized back rank (Fischer Random)",
     startMatchNow = "Start Match",
     casualSubtitle = "Untimed — take your time to think",
-    tapPieceOrDragHint = "Tap or drag a piece to move"
+    tapPieceOrDragHint = "Tap or drag a piece to move",
+    youLabel = "You",
+    bothSides = "Both",
+    reviewSideLabel = "Review side",
+    noKeyMomentsForSide = "No mistakes or major moments for this side — solid play!",
+    moveNumberLabel = "Move"
 )
 
 fun stringsFor(language: AppLanguage): AppStrings =

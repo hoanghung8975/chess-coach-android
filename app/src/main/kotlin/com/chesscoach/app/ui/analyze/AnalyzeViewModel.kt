@@ -65,6 +65,58 @@ internal fun applyEditorDrag(board: IntArray, from: Square, to: Square?): IntArr
     return next
 }
 
+enum class ReviewSideFilter { WHITE, BLACK, BOTH }
+
+internal fun isAiPlayerName(name: String): Boolean {
+    val trimmed = name.trim()
+    return trimmed.contains("stockfish", ignoreCase = true) ||
+        trimmed.startsWith("AI", ignoreCase = true) ||
+        trimmed.contains("bot", ignoreCase = true)
+}
+
+internal fun detectReviewSide(whiteName: String, blackName: String): ReviewSideFilter {
+    val whiteIsAi = isAiPlayerName(whiteName)
+    val blackIsAi = isAiPlayerName(blackName)
+    return when {
+        !whiteIsAi && blackIsAi -> ReviewSideFilter.WHITE
+        whiteIsAi && !blackIsAi -> ReviewSideFilter.BLACK
+        else -> ReviewSideFilter.BOTH
+    }
+}
+
+internal fun filterEvaluationsBySide(
+    evals: List<MoveEvaluation>,
+    side: ReviewSideFilter
+): List<MoveEvaluation> = when (side) {
+    ReviewSideFilter.WHITE -> evals.filter { it.isWhiteMove }
+    ReviewSideFilter.BLACK -> evals.filter { !it.isWhiteMove }
+    ReviewSideFilter.BOTH -> evals
+}
+
+internal fun selectKeyMomentsForSide(
+    evals: List<MoveEvaluation>,
+    side: ReviewSideFilter
+): List<MoveEvaluation> =
+    filterEvaluationsBySide(evals, side)
+        .filter {
+            it.quality in setOf(
+                MoveQuality.BRILLIANT,
+                MoveQuality.GREAT,
+                MoveQuality.BLUNDER,
+                MoveQuality.MISS,
+                MoveQuality.MISTAKE
+            )
+        }
+        .sortedByDescending {
+            when (it.quality) {
+                MoveQuality.BRILLIANT -> 25.0 + it.winPctDrop
+                MoveQuality.GREAT -> 18.0 + it.winPctDrop
+                else -> it.winPctDrop
+            }
+        }
+        .take(8)
+        .sortedBy { it.ply }
+
 data class AnalyzeUiState(
     val mode: AnalyzeMode = AnalyzeMode.LIVE,
     val toolMode: ToolMode = ToolMode.BOARD_EDITOR,
@@ -91,6 +143,9 @@ data class AnalyzeUiState(
     val bleOutOfSync: Boolean = false,
     // Coach Review
     val activeGameId: Long? = null,
+    val whitePlayerName: String = "",
+    val blackPlayerName: String = "",
+    val reviewFocusSide: ReviewSideFilter = ReviewSideFilter.BOTH,
     val isReviewing: Boolean = false,
     val reviewCompletedPlies: Int = 0,
     val reviewTotalPlies: Int = 0,
@@ -225,6 +280,9 @@ class AnalyzeViewModel(
             it.copy(
                 mode = AnalyzeMode.LIVE,
                 activeGameId = null,
+                whitePlayerName = "",
+                blackPlayerName = "",
+                reviewFocusSide = ReviewSideFilter.BOTH,
                 reviewReport = null,
                 whyBlunderEval = null,
                 retryQueue = emptyList(),
@@ -250,13 +308,17 @@ class AnalyzeViewModel(
             } else {
                 main.lastOrNull() ?: tree.rootNode
             }
-            val shouldFlip = parsed.headers["White"]?.startsWith("Stockfish") == true &&
-                parsed.headers["Black"]?.startsWith("Stockfish") != true
+            val whiteName = parsed.headers["White"]?.takeIf { it.isNotBlank() } ?: entity.white
+            val blackName = parsed.headers["Black"]?.takeIf { it.isNotBlank() } ?: entity.black
+            val detectedSide = detectReviewSide(whiteName, blackName)
             _state.update {
                 it.copy(
                     mode = if (openReview) AnalyzeMode.REVIEW else AnalyzeMode.LIVE,
                     activeGameId = gameId,
-                    flipped = shouldFlip,
+                    whitePlayerName = whiteName,
+                    blackPlayerName = blackName,
+                    reviewFocusSide = detectedSide,
+                    flipped = detectedSide == ReviewSideFilter.BLACK,
                     reviewReport = savedReview,
                     reviewCompletedPlies = savedReview?.evaluations?.size ?: 0,
                     reviewTotalPlies = main.size,
@@ -292,13 +354,17 @@ class AnalyzeViewModel(
         } else {
             main.lastOrNull() ?: tree.rootNode
         }
-        val shouldFlip = parsed.headers["White"]?.startsWith("Stockfish") == true &&
-            parsed.headers["Black"]?.startsWith("Stockfish") != true
+        val whiteName = parsed.headers["White"].orEmpty()
+        val blackName = parsed.headers["Black"].orEmpty()
+        val detectedSide = detectReviewSide(whiteName, blackName)
         _state.update {
             it.copy(
                 mode = if (openReview) AnalyzeMode.REVIEW else AnalyzeMode.LIVE,
                 activeGameId = gameId,
-                flipped = shouldFlip,
+                whitePlayerName = whiteName,
+                blackPlayerName = blackName,
+                reviewFocusSide = detectedSide,
+                flipped = detectedSide == ReviewSideFilter.BLACK,
                 reviewReport = null,
                 reviewCompletedPlies = 0,
                 reviewTotalPlies = main.size,
@@ -314,6 +380,20 @@ class AnalyzeViewModel(
             runCoachReview()
         } else if (!openReview) {
             startLiveAnalysisIfEnabled()
+        }
+    }
+
+    fun setReviewFocusSide(side: ReviewSideFilter) {
+        _state.update { st ->
+            st.copy(
+                reviewFocusSide = side,
+                retryClearedAll = false,
+                flipped = when (side) {
+                    ReviewSideFilter.WHITE -> false
+                    ReviewSideFilter.BLACK -> true
+                    ReviewSideFilter.BOTH -> st.flipped
+                }
+            )
         }
     }
 
@@ -542,7 +622,8 @@ class AnalyzeViewModel(
 
     fun startRetryMistakes() {
         val report = _state.value.reviewReport ?: return
-        val bad = report.evaluations.filter {
+        val sideEvals = filterEvaluationsBySide(report.evaluations, _state.value.reviewFocusSide)
+        val bad = sideEvals.filter {
             it.quality in setOf(MoveQuality.BLUNDER, MoveQuality.MISS, MoveQuality.MISTAKE)
         }
         if (bad.isEmpty()) {

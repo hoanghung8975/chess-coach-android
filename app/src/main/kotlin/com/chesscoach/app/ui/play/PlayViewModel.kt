@@ -115,12 +115,28 @@ class PlayViewModel(
     private var clockJob: Job? = null
 
     init {
+        ensurePlayerHeaders()
         bleController?.let { ble ->
             viewModelScope.launch {
                 ble.boardFenEvents.collect { placement ->
                     handlePhysicalBoardUpdate(placement)
                 }
             }
+        }
+    }
+
+    private fun ensurePlayerHeaders() {
+        val cfg = _state.value.config
+        val w = tree.headers["White"]
+        if (w.isNullOrBlank() || w == "White") {
+            tree.headers["White"] = if (cfg.whiteIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
+        }
+        val b = tree.headers["Black"]
+        if (b.isNullOrBlank() || b == "Black") {
+            tree.headers["Black"] = if (cfg.blackIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
+        }
+        if (tree.headers["Result"].isNullOrBlank()) {
+            tree.headers["Result"] = "*"
         }
     }
 
@@ -204,16 +220,7 @@ class PlayViewModel(
     fun currentPly(): Int = tree.pathTo(currentNode).size
 
     fun exportCurrentGamePgn(): String {
-        val cfg = _state.value.config
-        if (!tree.headers.containsKey("White")) {
-            tree.headers["White"] = if (cfg.whiteIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
-        }
-        if (!tree.headers.containsKey("Black")) {
-            tree.headers["Black"] = if (cfg.blackIsAi) "Stockfish AI (${cfg.botElo})" else "Player"
-        }
-        if (!tree.headers.containsKey("Result")) {
-            tree.headers["Result"] = "*"
-        }
+        ensurePlayerHeaders()
         return PgnCodec.export(tree, includeAnnotations = false)
     }
 
@@ -566,6 +573,7 @@ class PlayViewModel(
     }
 
     private fun saveGameWithResult(resultStr: String) {
+        ensurePlayerHeaders()
         tree.headers["Result"] = resultStr
         val repo = gameRepository ?: return
         val tc = if (_state.value.config.untimed) "Casual" else "${_state.value.config.baseMinutes}+${_state.value.config.incrementSec}"

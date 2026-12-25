@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.2.0)'
+        description: 'Release tag (e.g. v1.2.1)'
         required: false
-        default: 'v1.2.0'
+        default: 'v1.2.1'
 
 permissions:
   contents: write
@@ -67,7 +67,7 @@ jobs:
           if [ "$REF_TYPE" = "tag" ]; then
             TAG="$REF_NAME"
           else
-            TAG="${INPUT_TAG:-v1.2.0}"
+            TAG="${INPUT_TAG:-v1.2.1}"
           fi
           APK_NAME="ChessCoach-${TAG}-arm64.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK_NAME"
@@ -77,13 +77,10 @@ jobs:
 
           Ứng dụng cờ vua **song ngữ Việt / Anh**, **100% miễn phí & ngoại tuyến** tích hợp **Stockfish 19 NNUE** gốc.
 
-          ### Điểm mới trong v1.2.0
-          - **Sửa lỗi Đánh giá HLV & Phân tích ngay:** Khi đấu với AI, bấm **Phân tích**, **HLV** hoặc chuyển sang tab Phân tích sẽ nạp **ngay toàn bộ ván cờ đã chơi** (kể cả tự động xoay bàn cờ nếu bạn cầm Đen và tự chạy Đánh giá HLV).
-          - **18 bài học tiến cấp (5 chương, 37 bài tập) & hoạt ảnh mượt:** Bổ sung **Đánh lạc hướng, Quân quá tải, Chiếu kép, Loại bỏ quân phòng thủ, Ô tiền đồn, Chiếm & nhân đôi cột mở** cùng bài tập mới cho các chương cơ bản và tàn cuộc; mọi bài tập, FSRS và Chiến thuật đều có hoạt ảnh lướt quân đúng & bật lại khi đi sai.
-          - **Bàn cờ phóng to tối đa:** Tràn viền 100% chiều ngang trên các màn Chơi, Phân tích, Chiến thuật, Học và Công cụ, kết hợp thanh Eval mảnh và thanh Coach 1 dòng gọn gàng.
-          - **Giao diện Ván mới (+New) hiện đại:** Thẻ chọn chế độ **Đấu AI / 2 người**, công tắc **Chess960**, nhãn cấp độ Elo + 4 mức chọn nhanh, lưới **2x2** phong cách AI, 3 thẻ chọn màu quân trực quan, lưới chọn giờ gọn gàng và nút **Bắt đầu ván đấu** ghim cố định.
-          - **Chỉnh bàn cờ trực quan:** Kéo bất kỳ quân cờ nào **ra ngoài bàn cờ** để xóa ngay (hiện vòng đỏ + dấu ✕), bỏ nút *Xóa ô* thừa và giữ nguyên nút **Xóa sạch**.
-          - **Ký số cố định (\`CN=ChessCoach\`):** Từ **v1.2.0** trở đi, mọi bản cập nhật sau sẽ cài đè trực tiếp không bao giờ mất dữ liệu. *(Riêng khi nâng cấp từ bản v1.0.0/v1.1.0 debug sang v1.2.0, Android có thể yêu cầu gỡ bản cũ một lần duy nhất do khác chữ ký debug.)*
+          ### Bản vá v1.2.1
+          - **Phân biệt rõ bên Người chơi và bên AI trong Đánh giá HLV:** Tự động nhận diện bạn cầm quân Trắng hay Đen trong ván cờ lịch sử và ván đang chơi, hiển thị rõ nhãn **Trắng (Bạn) / Đen (AI)** trên thanh nước đi, báo cáo độ chính xác, thẻ **Khoảnh khắc then chốt**, **Tại sao sai lầm?** và **Thử lại sai lầm**.
+          - **Bộ lọc bên đánh giá:** Thêm thanh chọn **Trắng / Đen / Cả hai** ngay đầu màn Đánh giá HLV (mặc định tự lọc đúng bên người chơi; bấm **Thử lại sai lầm** chỉ luyện đúng lỗi của bạn, không còn bắt sửa lỗi của AI).
+          - **Cài đè trực tiếp:** Ký bằng đúng chứng chỉ cố định (\`CN=ChessCoach\`) như **v1.2.0** — cài đè trực tiếp giữ nguyên toàn bộ lịch sử & tiến độ.
 
           ### Cách cài đặt trên Android
           1. Tải file **\`${APK_NAME}\`** bên dưới.

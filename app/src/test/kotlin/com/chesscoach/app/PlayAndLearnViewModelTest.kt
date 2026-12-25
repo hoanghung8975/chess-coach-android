@@ -1,6 +1,10 @@
 package com.chesscoach.app
 
+import com.chesscoach.app.ui.analyze.ReviewSideFilter
 import com.chesscoach.app.ui.analyze.applyEditorDrag
+import com.chesscoach.app.ui.analyze.detectReviewSide
+import com.chesscoach.app.ui.analyze.filterEvaluationsBySide
+import com.chesscoach.app.ui.analyze.selectKeyMomentsForSide
 import com.chesscoach.app.ui.play.PlayConfig
 import com.chesscoach.app.ui.play.PlayViewModel
 import com.chesscoach.core.chess.Color
@@ -14,6 +18,9 @@ import com.chesscoach.core.data.puzzles.PuzzlesRepository
 import com.chesscoach.core.fsrs.FsrsCardState
 import com.chesscoach.core.fsrs.FsrsRating
 import com.chesscoach.core.fsrs.FsrsScheduler
+import com.chesscoach.core.review.GamePhase
+import com.chesscoach.core.review.MoveEvaluation
+import com.chesscoach.core.review.MoveQuality
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -91,6 +98,57 @@ class PlayAndLearnViewModelTest {
         val parsed = PgnCodec.parseSingle(pgn).getOrNull()
         assertNotNull(parsed)
         assertEquals(listOf("e4", "c5", "Nf3"), parsed!!.mainlineNodes().mapNotNull { it.san })
+    }
+
+    @Test
+    fun defaultPlayGameExportsPlayerVsStockfishHeaders() {
+        val vm = PlayViewModel(enginePool = null, gameRepository = null)
+        val pgn = vm.exportCurrentGamePgn()
+        val parsed = PgnCodec.parseSingle(pgn).getOrNull()
+        assertNotNull(parsed)
+        assertEquals("Player", parsed!!.headers["White"])
+        assertEquals("Stockfish AI (1200)", parsed.headers["Black"])
+    }
+
+    @Test
+    fun reviewSideDetectionAndKeyMomentFilteringSeparatePlayerFromAi() {
+        assertEquals(ReviewSideFilter.WHITE, detectReviewSide("Player", "Stockfish AI (1200)"))
+        assertEquals(ReviewSideFilter.BLACK, detectReviewSide("Stockfish AI (1500)", "Player"))
+        assertEquals(ReviewSideFilter.BOTH, detectReviewSide("Alice", "Bob"))
+        assertEquals(ReviewSideFilter.BOTH, detectReviewSide("Stockfish White", "Stockfish Black"))
+
+        val evals = listOf(
+            MoveEvaluation(
+                ply = 1, san = "e4", playedMoveUci = "e2e4", bestMoveUci = "e2e4",
+                quality = MoveQuality.BEST, winPctBefore = 50.0, winPctAfter = 50.0, winPctDrop = 0.0,
+                evalAfterCp = 20, evalAfterMate = null, phase = GamePhase.OPENING,
+                refutationPvUci = emptyList(), bestPvUci = emptyList(), isWhiteMove = true
+            ),
+            MoveEvaluation(
+                ply = 2, san = "f6", playedMoveUci = "f7f6", bestMoveUci = "e7e5",
+                quality = MoveQuality.BLUNDER, winPctBefore = 50.0, winPctAfter = 20.0, winPctDrop = 30.0,
+                evalAfterCp = 300, evalAfterMate = null, phase = GamePhase.OPENING,
+                refutationPvUci = emptyList(), bestPvUci = emptyList(), isWhiteMove = false
+            ),
+            MoveEvaluation(
+                ply = 3, san = "a3", playedMoveUci = "a2a3", bestMoveUci = "d2d4",
+                quality = MoveQuality.MISTAKE, winPctBefore = 80.0, winPctAfter = 62.0, winPctDrop = 18.0,
+                evalAfterCp = 90, evalAfterMate = null, phase = GamePhase.OPENING,
+                refutationPvUci = emptyList(), bestPvUci = emptyList(), isWhiteMove = true
+            )
+        )
+
+        val whiteOnly = filterEvaluationsBySide(evals, ReviewSideFilter.WHITE)
+        assertEquals(listOf(1, 3), whiteOnly.map { it.ply })
+
+        val whiteMoments = selectKeyMomentsForSide(evals, ReviewSideFilter.WHITE)
+        assertEquals(listOf(3), whiteMoments.map { it.ply })
+
+        val blackMoments = selectKeyMomentsForSide(evals, ReviewSideFilter.BLACK)
+        assertEquals(listOf(2), blackMoments.map { it.ply })
+
+        val bothMoments = selectKeyMomentsForSide(evals, ReviewSideFilter.BOTH)
+        assertEquals(listOf(2, 3), bothMoments.map { it.ply })
     }
 
     @Test
