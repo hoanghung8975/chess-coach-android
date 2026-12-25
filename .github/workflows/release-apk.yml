@@ -1,0 +1,87 @@
+name: Release Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: false
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Install Android API 35 & Build Tools 35.0.0
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" >/dev/null
+
+      - name: Make scripts executable
+        run: chmod +x gradlew scripts/fetch_stockfish.sh
+
+      - name: Run tests & build ARM64 APK
+        run: ./gradlew :core-chess:test :core-data:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="${INPUT_TAG:-v1.0.0}"
+          fi
+          APK_NAME="ChessCoach-${TAG}-arm64.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$APK_NAME"
+
+          cat <<EOF > release_notes.md
+          ## ChessCoach ${TAG} — Android ARM64 (\`arm64-v8a\`)
+
+          Ứng dụng cờ vua **song ngữ Việt / Anh**, **100% miễn phí & ngoại tuyến** tích hợp **Stockfish 19 NNUE** gốc.
+
+          ### Tính năng nổi bật
+          - **Stockfish 19 NNUE ngoại tuyến:** Thanh đánh giá trực tiếp, mũi tên xanh (nước tốt nhất) & đỏ (đe dọa), MultiPV 1–5 biến (chạm chơi thử trực tiếp), tùy chỉnh độ sâu/luồng/Hash.
+          - **Đấu Bot như người thật & Hot-Swap:** 400–3000+ Elo với 4 phong cách (*Tấn công, Phòng thủ, Tự nhiên, Thế trận*), chuyển quyền Người ↔ AI ngay giữa ván, cảnh báo sai lầm (**Blunder Alert**), Chess960, đồng hồ Bullet/Blitz/Rapid/Classical + rung haptic.
+          - **Coach Review:** Độ chính xác (%), Elo ước tính, phân tích 3 giai đoạn, 9 huy hiệu chất lượng nước đi (+ Book), đồ thị lợi thế tương tác, Khoảnh khắc then chốt (VI/EN), **"Tại sao sai lầm lớn?"**, **"Thử lại sai lầm"**, **Chơi tiếp với AI**.
+          - **Học & FSRS v5:** 12 bài học tương tác, 3.865 khai cuộc ECO, 16 hướng dẫn khai cuộc (biến chính + biến thay thế + thống kê Thắng/Hòa/Thua cá nhân), 16 bẫy khai cuộc, ôn tập cách quãng **FSRS v5** (gồm cả lỗi ván cờ & bài tập sai).
+          - **50.000 bài tập chiến thuật offline:** Dữ liệu mở CC0 Lichess (Elo 800–2968), lọc theo Elo & chủ đề, Elo giải bài, chuỗi ngày, gợi ý 2 bước.
+          - **Công cụ mạnh mẽ:** Trình chỉnh sửa bàn cờ có thanh đánh giá trực tiếp, Engine đấu Engine, tìm kiếm FEN tức thì, xuất PGN có chú thích, nhập ván từ Chess.com / Lichess / PGN, hỗ trợ **Chessnut BLE** (*Thử nghiệm*).
+
+          ### Cách cài đặt trên Android
+          1. Tải file **\`${APK_NAME}\`** bên dưới.
+          2. Mở file vừa tải → nếu Android hỏi, bật **Cho phép từ nguồn này (Allow from this source)**.
+          3. Nếu Google Play Protect cảnh báo ứng dụng tự build → chọn **Xem thêm chi tiết → Vẫn cài đặt**.
+
+          **Yêu cầu:** Android 8.0+ (\`minSdk 26\`), chip 64-bit \`arm64-v8a\`, trống ~250 MB bộ nhớ. *(Bản debug build trực tiếp để cài thử.)*
+
+          ### Giấy phép nguồn mở
+          - **Stockfish 19 (\`sf_19\`):** GNU GPLv3 (chạy tiến trình độc lập, mã nguồn chính thức: https://github.com/official-stockfish/Stockfish/releases/tag/sf_19)
+          - **Lichess Puzzles & ECO Openings:** CC0 1.0 Public Domain (https://database.lichess.org/)
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_NAME" --clobber
+          else
+            gh release create "$TAG" "$APK_NAME" \
+              --title "ChessCoach ${TAG} (Android ARM64)" \
+              --notes-file release_notes.md
+          fi
