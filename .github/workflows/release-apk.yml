@@ -54,7 +54,8 @@ jobs:
         run: ./gradlew :core-chess:test :core-engine:test :core-data:testDebugUnitTest :core-ble:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease --console=plain
 
       - name: Verify APK signature
-        run: "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
 
       - name: Publish GitHub Release
         env:
@@ -82,7 +83,7 @@ jobs:
           - **Bàn cờ phóng to tối đa:** Tràn viền 100% chiều ngang trên các màn Chơi, Phân tích, Chiến thuật, Học và Công cụ, kết hợp thanh Eval mảnh và thanh Coach 1 dòng gọn gàng.
           - **Giao diện Ván mới (+New) hiện đại:** Thẻ chọn chế độ **Đấu AI / 2 người**, công tắc **Chess960**, nhãn cấp độ Elo + 4 mức chọn nhanh, lưới **2x2** phong cách AI, 3 thẻ chọn màu quân trực quan, lưới chọn giờ gọn gàng và nút **Bắt đầu ván đấu** ghim cố định.
           - **Chỉnh bàn cờ trực quan:** Kéo bất kỳ quân cờ nào **ra ngoài bàn cờ** để xóa ngay (hiện vòng đỏ + dấu ✕), bỏ nút *Xóa ô* thừa và giữ nguyên nút **Xóa sạch**.
-          - **Ký số cố định (`CN=ChessCoach`):** Từ **v1.2.0** trở đi, mọi bản cập nhật sau sẽ cài đè trực tiếp không bao giờ mất dữ liệu. *(Riêng khi nâng cấp từ bản v1.0.0/v1.1.0 debug sang v1.2.0, Android có thể yêu cầu gỡ bản cũ một lần duy nhất do khác chữ ký debug.)*
+          - **Ký số cố định (\`CN=ChessCoach\`):** Từ **v1.2.0** trở đi, mọi bản cập nhật sau sẽ cài đè trực tiếp không bao giờ mất dữ liệu. *(Riêng khi nâng cấp từ bản v1.0.0/v1.1.0 debug sang v1.2.0, Android có thể yêu cầu gỡ bản cũ một lần duy nhất do khác chữ ký debug.)*
 
           ### Cách cài đặt trên Android
           1. Tải file **\`${APK_NAME}\`** bên dưới.
